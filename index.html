@@ -3,175 +3,207 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Daily Workout Routine Tracker</title>
+  <title>Daily Workout</title>
   <style>
+    @font-face { font-family: "Archivo"; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@5.3.1/files/archivo-latin-standard-normal.woff2") format("woff2"); }
+
     :root {
-      --bg: #0f172a;
-      --card-bg: #1e293b;
-      --accent: #38bdf8;
-      --accent-hover: #0284c7;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: #334155;
-      --success: #22c55e;
-      --youtube: #ef4444;
-      --warning: #f59e0b;
+      --day: #d9263a;       /* today's plate color, set per day below */
+      --on-day: #fff;
+      --floor: #e7eaee;
+      --sheet: #ffffff;
+      --ink: #15181e;
+      --ink-soft: #505865;
+      --line: #c9cfd7;
+      --steel: #a4adb9;
+      --rack: #15181e;
+      --danger: #b3172a;
+    }
+    /* Each day is a plate on the bar */
+    .c-Mon { --day: #d9263a; --on-day: #fff; }
+    .c-Wed { --day: #1b56cf; --on-day: #fff; }
+    .c-Thu { --day: #f9b900; --on-day: #15181e; }
+    .c-Sat { --day: #0a7a48; --on-day: #fff; }
+    .c-Tue, .c-Fri, .c-Sun { --day: #ff7eb0; --on-day: #15181e; }
+    .c-log { --day: #15181e; --on-day: #fff; }
+
+    @media (prefers-color-scheme: dark) {
+      :root { --floor: #15181e; --sheet: #20252e; --ink: #f1f3f6; --ink-soft: #a9b2bf; --line: #3a424e; --steel: #6b7583; --rack: #0a0c10; --danger: #ff8c98; color-scheme: dark; }
+      .c-log { --day: #2b323d; }
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); padding: 1rem; max-width: 600px; margin: 0 auto; padding-bottom: 6rem; }
-    
-    header { text-align: center; margin-bottom: 1.25rem; padding-top: 1rem; }
-    h1 { font-size: 1.5rem; color: var(--accent); margin-bottom: 0.25rem; }
-    p.subtitle { font-size: 0.875rem; color: var(--text-muted); }
-    .date-badge { font-size: 0.8rem; color: var(--accent); background: rgba(56, 189, 248, 0.1); border: 1px solid var(--accent); padding: 0.25rem 0.75rem; border-radius: 12px; display: inline-block; margin-top: 0.5rem; font-weight: 600; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--floor); color: var(--ink); font: 400 1rem/1.45 "Archivo", "Helvetica Neue", Arial, sans-serif; padding-bottom: 6rem; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 0 1rem; }
 
-    .nav-weeks { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; padding-bottom: 0.5rem; align-items: center; }
-    .nav-weeks button { flex: 1; min-width: 58px; padding: 0.5rem 0.2rem; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.82rem; position: relative; white-space: nowrap; }
-    .nav-weeks button.active { background: var(--accent); color: #000; border-color: var(--accent); }
-    .btn-log-tab { border-color: rgba(34, 197, 94, 0.5) !important; color: var(--success) !important; min-width: 115px !important; }
-    .btn-log-tab.active { background: var(--success) !important; color: #000 !important; border-color: var(--success) !important; }
-    .btn-guide { background: rgba(56, 189, 248, 0.15) !important; color: var(--accent) !important; border: 1px solid var(--accent) !important; min-width: 90px !important; }
+    /* Top: the day's color fills the page */
+    .hero { background: var(--day); color: var(--on-day); transition: background-color .25s; }
+    .hero :focus-visible { outline-color: var(--on-day); }
+    .hero-top { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1rem; font-weight: 600; font-size: .9375rem; }
+    .hero-top h1 { font: inherit; }
+    .tabs { display: flex; gap: 1.25rem; padding-top: .5rem; }
+    .tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: .6rem 0 .4rem; font-weight: 600; }
+    .tabs button.active { border-color: currentColor; font-weight: 800; }
+    .hero-title { font-weight: 900; font-stretch: 125%; font-size: clamp(2.1rem, 10.5vw, 3.75rem); line-height: .98; letter-spacing: -.03em; padding-top: 1.75rem; text-wrap: balance; }
+    .hero-sub { padding: .75rem 0 1.5rem; font-weight: 500; }
 
-    .nav-days { display: flex; gap: 0.35rem; margin-bottom: 1.5rem; overflow-x: auto; padding-bottom: 0.5rem; }
-    .nav-days button { flex: 1; min-width: 45px; padding: 0.5rem 0.25rem; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; cursor: pointer; font-size: 0.8rem; text-align: center; position: relative; }
-    .nav-days button.active { border-color: var(--accent); color: var(--accent); font-weight: bold; }
-    .nav-days button.today-marker { border-bottom: 3px solid var(--success); }
-    .day-dot { display: block; font-size: 0.65rem; margin-top: 2px; opacity: 0.85; }
+    /* Loaded bar: one plate per day, rim fills as the day gets done */
+    .week-picker { padding-top: 1.1rem; }
+    .nav-weeks { display: flex; gap: .4rem; }
+    .nav-weeks button { flex: 1; min-height: 2.75rem; background: none; border: 0; border-bottom: 3px solid var(--line); font-weight: 600; font-size: .9375rem; color: var(--ink-soft); }
+    .nav-weeks button.active { border-color: var(--ink); color: var(--ink); font-weight: 800; }
+    .nav-days { position: relative; display: flex; align-items: center; justify-content: space-between; height: 6.25rem; }
+    .nav-days::before { content: ""; position: absolute; left: -1rem; right: -1rem; top: 50%; height: .7rem; margin-top: -.35rem; background: var(--steel); }
+    .plate { position: relative; width: 13%; max-width: 4rem; aspect-ratio: 1; border: 0; border-radius: 50%; padding: 0;
+      background: conic-gradient(var(--day) calc(var(--done) * 1%), color-mix(in srgb, var(--day) 32%, var(--sheet)) 0); transition: transform .18s; }
+    .plate span { position: absolute; inset: 15%; display: grid; place-items: center; border-radius: 50%; background: var(--sheet); color: var(--ink); font-size: .8125rem; font-weight: 700; }
+    .plate.active { transform: scale(1.32); z-index: 1; }
+    .plate.active span { background: var(--day); color: var(--on-day); inset: 13%; box-shadow: 0 0 0 2px var(--sheet); }
+    .plate.today-marker::after { content: ""; position: absolute; left: 50%; bottom: -.75rem; width: .45rem; height: .45rem; margin-left: -.225rem; border-radius: 50%; background: var(--ink); }
 
-    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
-    .card-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .tag { font-size: 0.75rem; padding: 0.2rem 0.55rem; border-radius: 4px; background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.3); }
+    /* Sections */
+    .card { padding: 1.5rem 0 .5rem; }
+    .card-title { font-size: 1.25rem; font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; margin-bottom: .5rem; }
 
-    .checklist-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
-    .checklist-item:last-child { border-bottom: none; }
-    .checklist-item input[type="checkbox"] { width: 1.3rem; height: 1.3rem; accent-color: var(--accent); cursor: pointer; }
-    .checklist-item label { font-size: 0.95rem; cursor: pointer; flex: 1; }
-    .ext-link { font-size: 0.75rem; color: var(--accent); text-decoration: none; font-weight: 600; margin-left: 0.25rem; }
-    .ext-link:hover { text-decoration: underline; }
+    .checklist-item { display: flex; align-items: center; gap: .85rem; min-height: 3.5rem; border-bottom: 1px solid var(--line); }
+    .checklist-item label { flex: 1; padding: .85rem 0; cursor: pointer; }
+    .checklist-item input { appearance: none; -webkit-appearance: none; flex: none; width: 1.75rem; height: 1.75rem; border: 2px solid var(--ink-soft); border-radius: 50%; background: var(--sheet); cursor: pointer; display: grid; place-items: center; }
+    .checklist-item input:checked { background: var(--day); border-color: var(--day); }
+    .checklist-item input:checked::after { content: ""; width: .45rem; height: .8rem; border: solid var(--on-day); border-width: 0 3px 3px 0; transform: translateY(-1px) rotate(45deg); }
+    .checklist-item input:checked + label { color: var(--ink-soft); }
+    .ext-link { color: inherit; font-weight: 600; text-underline-offset: .2em; margin-left: .35rem; white-space: nowrap; }
 
-    .exercise-block { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
-    .exercise-header { font-weight: 600; font-size: 0.95rem; margin-bottom: 0.25rem; color: var(--accent); display: flex; justify-content: space-between; }
-    .target-hint { font-size: 0.75rem; color: var(--text-muted); font-weight: normal; }
-    
-    .sets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.75rem; margin-top: 0.5rem; }
-    .set-box { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.25rem; text-align: center; }
-    .set-box label { display: block; font-size: 0.7rem; color: var(--text-muted); margin-bottom: 0.25rem; }
-    .set-box select { width: 100%; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); text-align: center; font-size: 0.9rem; font-weight: bold; border-radius: 4px; padding: 0.25rem 0; cursor: pointer; }
-    .set-box select:focus { outline: none; border-color: var(--accent); }
+    .exercise-block { padding: .9rem 0 1.1rem; border-top: 1px solid var(--line); }
+    .exercise-block:first-of-type { border-top: 0; }
+    .exercise-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-weight: 700; }
+    .target-hint { color: var(--ink-soft); font-weight: 400; font-size: .9375rem; }
+    .sets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .6rem; }
+    .set-box { position: relative; }
+    .set-box label { position: absolute; left: .7rem; top: .45rem; font-size: .8125rem; font-weight: 500; pointer-events: none; }
+    .set-box select { appearance: none; -webkit-appearance: none; width: 100%; height: 4.5rem; padding: 1.35rem .7rem 0; border: 0; border-radius: .35rem; background: var(--sheet); font-size: 1.75rem; font-weight: 800; font-stretch: 115%; cursor: pointer; }
+    .set-box.filled select { background: var(--day); color: var(--on-day); }
+    .set-box.filled label { color: var(--on-day); }
+    .set-box option { background: var(--sheet); color: var(--ink); font-size: 1rem; }
 
-    /* Progression Log & Exercise Manager Styling */
-    .form-group { margin-bottom: 0.85rem; }
-    .form-group label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem; font-weight: 600; }
-    .form-row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 0.65rem; }
-    .inline-add-row { display: flex; gap: 0.5rem; }
-    .form-input, .form-select, .form-textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 0.6rem 0.75rem; font-size: 0.9rem; }
-    .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--accent); }
-    .form-textarea { resize: vertical; min-height: 68px; }
-    .btn-primary { width: 100%; padding: 0.7rem; background: var(--success); color: #000; border: none; border-radius: 8px; font-weight: 700; font-size: 0.95rem; cursor: pointer; margin-top: 0.25rem; }
-    .btn-primary:hover { opacity: 0.92; }
-    .btn-accent-sm { background: var(--accent); color: #000; border: none; border-radius: 8px; padding: 0.6rem 0.9rem; font-weight: 700; font-size: 0.85rem; cursor: pointer; white-space: nowrap; }
-    .btn-accent-sm:hover { opacity: 0.9; }
-
-    /* Saved Exercise Chips */
-    .chip-list { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.75rem; }
-    .exercise-chip { display: inline-flex; align-items: center; gap: 0.45rem; background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 0.35rem 0.6rem; border-radius: 20px; font-size: 0.82rem; }
-    .chip-remove { background: transparent; border: none; color: #ef4444; font-weight: bold; cursor: pointer; font-size: 0.85rem; line-height: 1; padding: 0 0.15rem; }
-    .chip-remove:hover { opacity: 0.8; }
-    .helper-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem; }
-
-    .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
-    .filter-select { background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 0.35rem 0.5rem; font-size: 0.8rem; max-width: 195px; }
-
-    .log-entry { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem; margin-bottom: 0.65rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
-    .log-entry:last-child { margin-bottom: 0; }
-    .log-entry-header { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.3rem; }
-    .log-exercise { font-weight: 700; color: var(--accent); font-size: 0.95rem; }
-    .log-date { font-size: 0.75rem; color: var(--text-muted); background: var(--card-bg); padding: 0.15rem 0.45rem; border-radius: 4px; border: 1px solid var(--border); }
-    .log-notes { font-size: 0.88rem; color: var(--text); line-height: 1.4; white-space: pre-wrap; }
-    .log-actions { display: flex; gap: 0.35rem; flex-shrink: 0; }
-    .btn-edit-log { background: transparent; border: 1px solid rgba(56, 189, 248, 0.45); color: var(--accent); border-radius: 6px; padding: 0.25rem 0.5rem; font-size: 0.78rem; cursor: pointer; }
-    .btn-edit-log:hover { background: rgba(56, 189, 248, 0.15); }
-    .btn-delete-log { background: transparent; border: 1px solid rgba(239, 68, 68, 0.45); color: #ef4444; border-radius: 6px; padding: 0.25rem 0.5rem; font-size: 0.78rem; cursor: pointer; }
-    .btn-delete-log:hover { background: rgba(239, 68, 68, 0.15); }
+    /* Progression */
+    .form-group { margin-bottom: .85rem; }
+    .form-group label { display: block; font-weight: 600; font-size: .9375rem; margin-bottom: .3rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: .65rem; }
+    .inline-add-row { display: flex; gap: .5rem; }
+    .form-input, .form-select, .form-textarea, .filter-select { width: 100%; min-width: 0; min-height: 2.9rem; padding: .55rem .7rem; font-size: 1rem; background: var(--sheet); border: 1px solid var(--steel); border-radius: .35rem; }
+    .form-textarea { resize: vertical; min-height: 5rem; }
+    .btn-primary, .btn-accent-sm, .btn-save-edit { background: var(--ink); color: var(--floor); border: 0; border-radius: .35rem; font-weight: 700; padding: .7rem 1.1rem; min-height: 2.9rem; white-space: nowrap; }
+    .btn-primary { width: 100%; }
+    .chip-list { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
+    .exercise-chip { display: inline-flex; align-items: center; background: var(--sheet); border-radius: .35rem; padding-left: .7rem; }
+    .chip-remove { background: none; border: 0; width: 2.5rem; height: 2.5rem; color: var(--ink-soft); }
+    .helper-hint, .empty-state { color: var(--ink-soft); margin-top: .6rem; }
+    .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .5rem; }
+    .filter-bar .card-title { margin: 0; white-space: nowrap; }
+    .filter-select { max-width: 13rem; }
+    .log-entry { display: flex; justify-content: space-between; gap: .75rem; padding: .9rem 0; border-top: 1px solid var(--line); }
+    .log-body { flex: 1; min-width: 0; }
+    .log-entry-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; }
+    .log-exercise { font-weight: 700; }
+    .log-date { color: var(--ink-soft); font-size: .875rem; }
+    .log-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .log-actions { display: flex; align-items: flex-start; gap: .75rem; }
+    .btn-edit-log, .btn-delete-log, .btn-cancel-edit { background: none; border: 0; padding: .5rem 0; font-size: .9375rem; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+    .btn-delete-log { color: var(--danger); }
     .edit-form-wrap { width: 100%; }
-    .edit-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; justify-content: flex-end; }
-    .btn-save-edit { background: var(--success); color: #000; border: none; border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
-    .btn-cancel-edit { background: var(--border); color: var(--text); border: none; border-radius: 6px; padding: 0.35rem 0.75rem; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-    .empty-state { text-align: center; color: var(--text-muted); font-size: 0.88rem; padding: 1.25rem 0.5rem; }
+    .edit-actions { display: flex; gap: 1.25rem; margin-top: .6rem; justify-content: flex-end; }
 
-    .btn-reset { width: 100%; padding: 0.75rem; background: transparent; border: 1px solid #ef4444; color: #ef4444; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 2rem; }
+    .btn-reset { background: none; border: 0; margin: 2rem 0 1rem; padding: .6rem 0; color: var(--danger); font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
 
-    .timer-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: #0284c7; color: #fff; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; z-index: 999; box-shadow: 0 -4px 12px rgba(0,0,0,0.4); }
-    .timer-info { font-weight: bold; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem; }
-    .timer-btns { display: flex; gap: 0.4rem; }
-    .timer-btns button { background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 0.4rem 0.6rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-    .timer-btns button.stop-btn { background: #ef4444; color: #fff; border: none; }
+    /* Rest timer */
+    .timer-bar { position: fixed; inset: auto 0 0 0; z-index: 10; background: var(--rack); color: #fff; padding-bottom: env(safe-area-inset-bottom); }
+    .timer-fill { position: absolute; inset: 0; background: var(--day); opacity: .55; transform: scaleX(0); transform-origin: left; }
+    .c-log .timer-fill { background: #7d8896; }
+    .timer-row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .75rem; max-width: 640px; margin: 0 auto; padding: .7rem 1rem; }
+    .timer-info { font-weight: 600; white-space: nowrap; }
+    #timerDisplay { font-weight: 800; font-stretch: 115%; font-size: 1.25rem; font-variant-numeric: tabular-nums; margin-left: .25rem; }
+    .timer-btns { display: flex; gap: .35rem; }
+    .timer-btns button { min-height: 2.75rem; padding: 0 .7rem; background: #fff; color: #15181e; border: 0; border-radius: .35rem; font-weight: 700; }
+    .timer-btns .stop-btn { background: none; color: #fff; padding: 0 .35rem; }
+    .timer-bar :focus-visible { outline-color: #fff; }
 
-    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; padding: 1rem; overflow-y: auto; }
-    .modal-content { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; max-width: 550px; margin: 1rem auto; position: relative; }
-    .modal-close { position: absolute; top: 1rem; right: 1rem; background: transparent; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
+    /* Dialogs */
+    .modal-overlay { display: none; position: fixed; inset: 0; z-index: 20; background: rgb(10 12 16 / .72); padding: 1rem; overflow-y: auto; }
+    .modal-content { background: var(--floor); color: var(--ink); border-radius: .5rem; padding: 1.25rem; max-width: 560px; margin: 1rem auto; }
+    .modal-content.small { max-width: 400px; margin-top: 25vh; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; }
+    .modal-content h2 { font-size: 1.5rem; font-weight: 900; font-stretch: 120%; letter-spacing: -.02em; line-height: 1.1; }
+    .modal-close { background: none; border: 0; padding: .6rem 0; font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
+    .guide-item { padding: 1.25rem 0; border-top: 1px solid var(--line); }
+    .guide-item:first-of-type { border: 0; }
+    .guide-title { font-size: 1.125rem; font-weight: 800; }
+    .guide-desc { margin: .25rem 0 .75rem; }
+    .guide-svg { background: var(--sheet); border-radius: .35rem; padding: .5rem; color: var(--ink); }
+    .guide-svg [stroke="#38bdf8"] { stroke: currentColor; stroke-linecap: round; }
+    .guide-svg [fill="#38bdf8"] { fill: currentColor; }
+    .guide-svg [stroke="#94a3b8"] { stroke: var(--steel); }
+    .guide-svg [fill="#22c55e"] { fill: #d9263a; }
+    .reset-modal-btns { display: flex; gap: .6rem; margin-top: 1.25rem; }
+    .reset-modal-btns button { flex: 1; min-height: 3rem; border: 0; border-radius: .35rem; font-weight: 700; }
+    .btn-confirm-danger { background: #b3172a; color: #fff; }
+    .btn-cancel { background: var(--sheet); }
 
-    .guide-item { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
-    .guide-item:last-child { border-bottom: none; margin-bottom: 0; }
-    .guide-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; }
-    .guide-title { font-size: 1.05rem; color: var(--accent); font-weight: bold; }
-    .guide-desc { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem; line-height: 1.4; }
-    .guide-svg { width: 100%; max-height: 140px; background: #0f172a; border-radius: 8px; padding: 0.5rem; display: flex; justify-content: center; align-items: center; border: 1px solid var(--border); }
-
-    .reset-modal-btns { display: flex; gap: 0.75rem; margin-top: 1.25rem; }
-    .reset-modal-btns button { flex: 1; padding: 0.75rem; border-radius: 8px; font-weight: bold; cursor: pointer; border: none; }
-    .btn-confirm-danger { background: #ef4444; color: #fff; }
-    .btn-cancel { background: var(--border); color: var(--text); }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
 
-  <header>
-    <h1>Daily Workout Routine Tracker</h1>
-    <p class="subtitle">4-Day Strength Split • 3-Day C25K • Daily Recovery</p>
-    <div class="date-badge" id="dateBadge">Today: Loading...</div>
+  <header class="hero">
+    <div class="wrap">
+      <div class="hero-top"><h1>Daily Workout</h1><span id="dateBadge"></span></div>
+      <nav class="tabs" id="tabs"></nav>
+      <p class="hero-title" id="heroTitle"></p>
+      <p class="hero-sub" id="heroSub"></p>
+    </div>
   </header>
 
-  <div class="nav-weeks" id="weekNav"></div>
-  <div class="nav-days" id="dayNav"></div>
-  <div id="workoutContent"></div>
-
-  <button class="btn-reset" id="resetBtn">Reset All Progress</button>
+  <main class="wrap">
+    <div class="week-picker" id="weekPicker">
+      <div class="nav-weeks" id="weekNav"></div>
+      <div class="nav-days" id="dayNav"></div>
+    </div>
+    <div id="workoutContent"></div>
+    <button type="button" class="btn-reset" id="resetBtn">Reset all progress</button>
+  </main>
 
   <div class="timer-bar">
-    <div class="timer-info">
-      <span>⏱️ Rest:</span>
-      <span id="timerDisplay">Ready</span>
-    </div>
-    <div class="timer-btns">
-      <button type="button" data-sec="60">60s</button>
-      <button type="button" data-sec="90">90s</button>
-      <button type="button" data-sec="120">2m</button>
-      <button type="button" class="stop-btn" id="stopTimerBtn">Reset</button>
-    </div>
-  </div>
-
-  <div class="modal-overlay" id="resetModal">
-    <div class="modal-content" style="text-align: center; max-width: 400px; margin-top: 30vh;">
-      <h3 style="color: #ef4444; margin-bottom: 0.5rem; font-size: 1.2rem;">⚠️ Reset All Progress?</h3>
-      <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.4;">
-        This will permanently clear all tracked sets, checklist items, saved exercises, and progression log entries.
-      </p>
-      <div class="reset-modal-btns">
-        <button type="button" class="btn-cancel" id="cancelResetBtn">Cancel</button>
-        <button type="button" class="btn-confirm-danger" id="confirmResetBtn">Yes, Wipe Everything</button>
+    <div class="timer-fill" id="timerFill"></div>
+    <div class="timer-row">
+      <div class="timer-info">Rest <span id="timerDisplay">0:00</span></div>
+      <div class="timer-btns">
+        <button type="button" data-sec="60">60s</button>
+        <button type="button" data-sec="90">90s</button>
+        <button type="button" data-sec="120">2m</button>
+        <button type="button" class="stop-btn" id="stopTimerBtn">Stop</button>
       </div>
     </div>
   </div>
 
-  <div class="modal-overlay" id="guideModal">
+  <div class="modal-overlay" id="resetModal" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <div class="modal-content small">
+      <h2 id="resetTitle">Reset all progress?</h2>
+      <p style="margin-top: .6rem;">This permanently deletes every tracked set, checklist tick, saved exercise and progression entry.</p>
+      <div class="reset-modal-btns">
+        <button type="button" class="btn-cancel" id="cancelResetBtn">Keep it</button>
+        <button type="button" class="btn-confirm-danger" id="confirmResetBtn">Reset everything</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
     <div class="modal-content">
-      <button type="button" class="modal-close" id="closeGuideBtn">×</button>
-      <h2 style="color: var(--accent); margin-bottom: 1rem;">Exercise Form Guides</h2>
+      <div class="modal-head"><h2 id="guideTitle">Form guide</h2><button type="button" class="modal-close" id="closeGuideBtn">Close</button></div>
 
       <div class="guide-item">
-        <div class="guide-header-row"><div class="guide-title">1. Pull-Ups / Chin-Ups</div></div>
+        <div class="guide-title">Pull-Ups / Chin-Ups</div>
         <div class="guide-desc"><b>Target:</b> Lats & Biceps. Drive your elbows down toward your hips. Overhand grip hits upper back; underhand grip (chin-ups) hits biceps more.</div>
         <div class="guide-svg">
           <svg viewBox="0 0 200 120" width="100%" height="120">
@@ -190,7 +222,7 @@
       </div>
 
       <div class="guide-item">
-        <div class="guide-header-row"><div class="guide-title">2. Chest Dips</div></div>
+        <div class="guide-title">Chest Dips</div>
         <div class="guide-desc"><b>Target:</b> Lower Chest & Triceps. Lean slightly forward (~20°) to target chest. Lower until upper arms are parallel to the floor (90° bend).</div>
         <div class="guide-svg">
           <svg viewBox="0 0 200 120" width="100%" height="120">
@@ -209,7 +241,7 @@
       </div>
 
       <div class="guide-item">
-        <div class="guide-header-row"><div class="guide-title">3. Deficit Push-Ups</div></div>
+        <div class="guide-title">Deficit Push-Ups</div>
         <div class="guide-desc"><b>Target:</b> Mid Chest & Core. Use push-up handles to elevate hands. Lower down until chest dips below handle level for a deeper chest stretch.</div>
         <div class="guide-svg">
           <svg viewBox="0 0 200 120" width="100%" height="120">
@@ -226,7 +258,7 @@
       </div>
 
       <div class="guide-item">
-        <div class="guide-header-row"><div class="guide-title">4. DB Lateral Raises</div></div>
+        <div class="guide-title">DB Lateral Raises</div>
         <div class="guide-desc"><b>Target:</b> Side Shoulders (Width). Raise 8 lb dumbbells outward with elbows slightly bent. Take 3 seconds to lower for maximum burn.</div>
         <div class="guide-svg">
           <svg viewBox="0 0 200 120" width="100%" height="120">
@@ -245,7 +277,7 @@
       </div>
 
       <div class="guide-item">
-        <div class="guide-header-row"><div class="guide-title">5. DB Rear Delt Flyes</div></div>
+        <div class="guide-title">DB Rear Delt Flyes</div>
         <div class="guide-desc"><b>Target:</b> Rear Shoulders & Upper Back. Hinge forward at the hips. Raise 8 lb dumbbells wide to the sides, driving with your back elbows to fix posture.</div>
         <div class="guide-svg">
           <svg viewBox="0 0 200 120" width="100%" height="120">
@@ -263,7 +295,7 @@
       </div>
 
       <div class="guide-item">
-        <div class="guide-header-row"><div class="guide-title">6. Hanging Leg Raises</div></div>
+        <div class="guide-title">Hanging Leg Raises</div>
         <div class="guide-desc"><b>Target:</b> Lower Abs & Core. Hang from pull-up bar. Lift knees or legs upward smoothly without swinging. Tilt pelvis at top to contract abs.</div>
         <div class="guide-svg">
           <svg viewBox="0 0 200 120" width="100%" height="120">
@@ -281,7 +313,7 @@
       </div>
 
       <div class="guide-item">
-        <div class="guide-header-row"><div class="guide-title">7. Plank Hold</div></div>
+        <div class="guide-title">Plank Hold</div>
         <div class="guide-desc"><b>Target:</b> Full Core Stability. Rest on forearms and toes. Keep your body in a straight line from ears to ankles. Squeeze glutes and belly button.</div>
         <div class="guide-svg">
           <svg viewBox="0 0 200 120" width="100%" height="120">
@@ -356,8 +388,8 @@
 
       var workoutData = {
         Mon: {
-          name: "Workout 1 — Dip Focus",
-          tag: "Strength",
+          name: "Dip focus",
+          kind: "Workout 1",
           type: "workout",
           moves: [
             { name: "Pull-Ups (Banded)", target: "Aim for 5–8 reps", max: 30 },
@@ -367,14 +399,14 @@
           ]
         },
         Tue: {
-          name: "C25K — Run 1",
-          tag: "Cardio",
+          name: "Run 1",
+          kind: "Couch to 5K",
           type: "c25k",
           moves: []
         },
         Wed: {
-          name: "Workout 2 — Push-Up Focus",
-          tag: "Strength",
+          name: "Push-up focus",
+          kind: "Workout 2",
           type: "workout",
           moves: [
             { name: "Chin-Ups (Banded)", target: "Aim for 5–8 reps", max: 30 },
@@ -384,8 +416,8 @@
           ]
         },
         Thu: {
-          name: "Workout 3 — Form & Squeeze",
-          tag: "Strength",
+          name: "Form and squeeze",
+          kind: "Workout 3",
           type: "workout",
           moves: [
             { name: "Pull-Ups (Banded)", target: "Aim for 5–8 smooth reps", max: 30 },
@@ -395,14 +427,14 @@
           ]
         },
         Fri: {
-          name: "C25K — Run 2",
-          tag: "Cardio",
+          name: "Run 2",
+          kind: "Couch to 5K",
           type: "c25k",
           moves: []
         },
         Sat: {
-          name: "Workout 4 — Active Light Reset",
-          tag: "Strength",
+          name: "Active light reset",
+          kind: "Workout 4",
           type: "workout",
           moves: [
             { name: "Light Deficit Push-Ups", target: "Aim for 8–10 easy reps", max: 30 },
@@ -410,8 +442,8 @@
           ]
         },
         Sun: {
-          name: "C25K — Run 3",
-          tag: "Cardio",
+          name: "Run 3",
+          kind: "Couch to 5K",
           type: "c25k",
           moves: []
         }
@@ -466,11 +498,13 @@
       var timerInterval = null;
       var timeLeft = 0;
       var timerEndsAt = 0;
+      var timerTotal = 0;
 
       function startTimer(seconds) {
         initAudio();
         clearInterval(timerInterval);
         timeLeft = seconds;
+        timerTotal = seconds;
         timerEndsAt = Date.now() + seconds * 1000;
         updateTimerDisplay();
 
@@ -479,7 +513,8 @@
           timeLeft = Math.ceil((timerEndsAt - Date.now()) / 1000);
           if (timeLeft <= 0) {
             clearInterval(timerInterval);
-            document.getElementById("timerDisplay").innerText = "TIME UP! 🎉";
+            document.getElementById("timerDisplay").innerText = "Go!";
+            setTimerFill(1);
             playBeep(880, 0.15, 0);
             playBeep(880, 0.15, 200);
             playBeep(1200, 0.4, 400);
@@ -489,7 +524,12 @@
         }, 250);
       }
 
+      function setTimerFill(part) {
+        document.getElementById("timerFill").style.transform = "scaleX(" + part + ")";
+      }
+
       function updateTimerDisplay() {
+        setTimerFill(1 - timeLeft / timerTotal);
         var mins = Math.floor(timeLeft / 60);
         var secs = timeLeft % 60;
         document.getElementById("timerDisplay").innerText = mins + ":" + (secs < 10 ? "0" : "") + secs;
@@ -497,7 +537,8 @@
 
       function stopTimer() {
         clearInterval(timerInterval);
-        document.getElementById("timerDisplay").innerText = "Ready";
+        document.getElementById("timerDisplay").innerText = "0:00";
+        setTimerFill(0);
       }
 
       function getTodayISO() {
@@ -521,7 +562,7 @@
         currentDay = todayDay;
 
         var options = { month: "short", day: "numeric", weekday: "short" };
-        document.getElementById("dateBadge").innerText = "Today: " + now.toLocaleDateString(undefined, options) + " (W" + todayWeek + ")";
+        document.getElementById("dateBadge").innerText = now.toLocaleDateString(undefined, options);
       }
 
       /* Older versions saved ticks and sets without a month. Keep them under the current month. */
@@ -558,49 +599,88 @@
           })(i);
         }
 
-        var logBtn = document.createElement("button");
-        logBtn.type = "button";
-        logBtn.innerText = "Progression 📈";
-        logBtn.className = "btn-log-tab" + (currentTab === "log" ? " active" : "");
-        logBtn.onclick = function() {
-          currentTab = "log";
-          renderWeekNav();
-          renderDayNav();
-          renderMainContent();
-        };
-        container.appendChild(logBtn);
+        renderTabs();
+      }
 
-        var guideBtn = document.createElement("button");
-        guideBtn.type = "button";
-        guideBtn.innerText = "Guide 📖";
-        guideBtn.className = "btn-guide";
-        guideBtn.onclick = function() {
-          document.getElementById("guideModal").style.display = "block";
-        };
-        container.appendChild(guideBtn);
+      function renderTabs() {
+        var container = document.getElementById("tabs");
+        container.innerHTML = "";
+        [["week", "Workouts"], ["log", "Progression"], ["guide", "Form guide"]].forEach(function(tab) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.innerText = tab[1];
+          if (tab[0] === currentTab) {
+            btn.className = "active";
+            btn.setAttribute("aria-current", "page");
+          }
+          btn.onclick = function() {
+            if (tab[0] === "guide") {
+              document.getElementById("guideModal").style.display = "block";
+              document.getElementById("closeGuideBtn").focus();
+              return;
+            }
+            currentTab = tab[0];
+            renderWeekNav();
+            renderDayNav();
+            renderMainContent();
+          };
+          container.appendChild(btn);
+        });
+      }
+
+      /* How much of a day is done: checklist items plus sets with reps entered */
+      function getDayProgress(day) {
+        var data = workoutData[day];
+        var prefix = currentMonthKey + "_w" + currentWeek + "_" + day + "_";
+        var keys = [data.type === "c25k" ? "c25k" : "jacks", "posture", "inversion", "massage"];
+        var done = keys.filter(function(k) { return getStorage(prefix + k, "false") === "true"; }).length;
+        data.moves.forEach(function(move, m) {
+          for (var n = 1; n <= 3; n++) {
+            if (getStorage(prefix + "m" + m + "_s" + n, "0") !== "0") done++;
+          }
+        });
+        return { done: done, total: keys.length + data.moves.length * 3 };
+      }
+
+      function renderHero() {
+        var title = document.getElementById("heroTitle");
+        var sub = document.getElementById("heroSub");
+        if (currentTab === "log") {
+          document.body.className = "c-log";
+          title.innerText = "Progression";
+          sub.innerText = "Log weight and reps to see how far you've come";
+          return;
+        }
+        var data = workoutData[currentDay];
+        var progress = getDayProgress(currentDay);
+        document.body.className = "c-" + currentDay;
+        title.innerText = data.name;
+        sub.innerText = data.kind + ", " + (progress.done === progress.total ? "all done" : progress.done + " of " + progress.total + " done");
       }
 
       function renderDayNav() {
+        renderHero();
+        document.getElementById("weekPicker").style.display = currentTab === "log" ? "none" : "block";
+        if (currentTab === "log") return;
+
         var container = document.getElementById("dayNav");
-        if (currentTab === "log") {
-          container.style.display = "none";
-          return;
-        }
-        container.style.display = "flex";
         container.innerHTML = "";
         days.forEach(function(day) {
+          var progress = getDayProgress(day);
+          var isToday = day === todayDay && currentWeek === todayWeek;
           var btn = document.createElement("button");
           btn.type = "button";
-          var dayInfo = workoutData[day];
-          var badge = dayInfo.type === "c25k" ? "🏃" : "💪";
-
-          btn.innerHTML = day + '<span class="day-dot">' + badge + "</span>";
-          if (day === currentDay) btn.classList.add("active");
-          if (day === todayDay && currentWeek === todayWeek) btn.classList.add("today-marker");
+          btn.className = "plate c-" + day + (day === currentDay ? " active" : "") + (isToday ? " today-marker" : "");
+          btn.dataset.day = day;
+          btn.style.setProperty("--done", 100 * progress.done / progress.total);
+          btn.setAttribute("aria-label", day + ", " + workoutData[day].name + ", " + progress.done + " of " + progress.total + " done" + (isToday ? ", today" : ""));
+          if (day === currentDay) btn.setAttribute("aria-current", "date");
+          btn.innerHTML = "<span>" + day + "</span>";
           btn.onclick = function() {
             currentDay = day;
             renderDayNav();
             renderMainContent();
+            container.querySelector('[data-day="' + day + '"]').focus({ preventScroll: true });
           };
           container.appendChild(btn);
         });
@@ -663,9 +743,9 @@
         // Build dropdown options from user's saved exercise list
         var exerciseSelectOptions = "";
         if (savedExercises.length === 0) {
-          exerciseSelectOptions = '<option value="">-- Add an exercise below first --</option>';
+          exerciseSelectOptions = '<option value="">Add an exercise first</option>';
         } else {
-          exerciseSelectOptions = '<option value="">-- Select exercise --</option>';
+          exerciseSelectOptions = '<option value="">Choose one</option>';
           savedExercises.forEach(function(ex) {
             exerciseSelectOptions += '<option value="' + escapeHtml(ex) + '">' + escapeHtml(ex) + "</option>";
           });
@@ -674,13 +754,13 @@
         // Build chips for Manage Exercise List section
         var chipsHtml = "";
         if (savedExercises.length === 0) {
-          chipsHtml = '<div class="helper-hint">No exercises added yet. Add your first exercise above to see it in the dropdown!</div>';
+          chipsHtml = '<div class="helper-hint">Add an exercise here first, then log entries for it below.</div>';
         } else {
           chipsHtml = '<div class="chip-list">' + savedExercises.map(function(ex) {
             return (
               '<span class="exercise-chip">' +
                 "<span>" + escapeHtml(ex) + "</span>" +
-                '<button type="button" class="chip-remove" data-ex="' + escapeHtml(ex) + '" title="Remove from list">✕</button>' +
+                '<button type="button" class="chip-remove" data-ex="' + escapeHtml(ex) + '" aria-label="Remove ' + escapeHtml(ex) + '">✕</button>' +
               "</span>"
             );
           }).join("") + "</div>";
@@ -694,7 +774,7 @@
         });
         var allFilterExercises = Object.keys(filterExerciseSet);
 
-        var filterOptions = '<option value="ALL"' + (logFilterExercise === "ALL" ? " selected" : "") + ">All Exercises (" + logs.length + ")</option>";
+        var filterOptions = '<option value="ALL"' + (logFilterExercise === "ALL" ? " selected" : "") + ">All exercises (" + logs.length + ")</option>";
         allFilterExercises.forEach(function(ex) {
           var count = logs.filter(function(l) { return l.exercise.toLowerCase() === ex.toLowerCase(); }).length;
           if (count > 0) {
@@ -708,7 +788,7 @@
 
         var entriesHtml = "";
         if (filteredLogs.length === 0) {
-          entriesHtml = '<div class="empty-state">No progression entries yet. Log your first set above to start tracking your progress!</div>';
+          entriesHtml = '<div class="empty-state">No entries yet. Your first one will show up here.</div>';
         } else {
           entriesHtml = filteredLogs.map(function(entry) {
             if (editingLogId === entry.id) {
@@ -733,7 +813,7 @@
                     '<textarea id="editNotesInput" class="form-textarea" style="min-height: 56px;">' + escapeHtml(entry.notes) + "</textarea>" +
                     '<div class="edit-actions">' +
                       '<button type="button" class="btn-cancel-edit" id="cancelEditLogBtn">Cancel</button>' +
-                      '<button type="button" class="btn-save-edit" data-id="' + escapeHtml(entry.id) + '" id="saveEditLogBtn">Save Changes</button>' +
+                      '<button type="button" class="btn-save-edit" data-id="' + escapeHtml(entry.id) + '" id="saveEditLogBtn">Save changes</button>' +
                     "</div>" +
                   "</div>" +
                 "</div>"
@@ -742,7 +822,7 @@
 
             return (
               '<div class="log-entry">' +
-                '<div style="flex: 1; min-width: 0;">' +
+                '<div class="log-body">' +
                   '<div class="log-entry-header">' +
                     '<span class="log-exercise">' + escapeHtml(entry.exercise) + "</span>" +
                     '<span class="log-date">' + escapeHtml(entry.date) + "</span>" +
@@ -750,8 +830,8 @@
                   '<div class="log-notes">' + escapeHtml(entry.notes) + "</div>" +
                 "</div>" +
                 '<div class="log-actions">' +
-                  '<button type="button" class="btn-edit-log" data-id="' + escapeHtml(entry.id) + '" title="Edit entry">✎</button>' +
-                  '<button type="button" class="btn-delete-log" data-id="' + escapeHtml(entry.id) + '" title="Delete entry">✕</button>' +
+                  '<button type="button" class="btn-edit-log" data-id="' + escapeHtml(entry.id) + '" >Edit</button>' +
+                  '<button type="button" class="btn-delete-log" data-id="' + escapeHtml(entry.id) + '" >Delete</button>' +
                 "</div>" +
               "</div>"
             );
@@ -761,20 +841,18 @@
         container.innerHTML =
           '<div class="card">' +
             '<div class="card-title">' +
-              "<span>Manage Exercise List</span>" +
-              '<span class="tag">' + savedExercises.length + " Saved</span>" +
+              "Your exercises" +
             "</div>" +
             '<div class="inline-add-row">' +
-              '<input type="text" id="newExerciseNameInput" class="form-input" placeholder="e.g. Incline Press, Pull-Ups...">' +
-              '<button type="button" class="btn-accent-sm" id="addExerciseNameBtn">+ Add</button>' +
+              '<input type="text" id="newExerciseNameInput" class="form-input" placeholder="e.g. Incline press" aria-label="Exercise name">' +
+              '<button type="button" class="btn-accent-sm" id="addExerciseNameBtn">Add</button>' +
             "</div>" +
             chipsHtml +
           "</div>" +
 
           '<div class="card">' +
             '<div class="card-title">' +
-              "<span>Log Exercise Progression</span>" +
-              '<span class="tag">Entry</span>' +
+              "New entry" +
             "</div>" +
             '<div class="form-row">' +
               '<div class="form-group">' +
@@ -787,16 +865,16 @@
               "</div>" +
             "</div>" +
             '<div class="form-group">' +
-              '<label for="logNotesInput">Weight + Reps / Notes</label>' +
-              '<textarea id="logNotesInput" class="form-textarea" placeholder="e.g. 30 lb • 10, 10, 8 reps — felt strong"></textarea>' +
+              '<label for="logNotesInput">Weight, reps and notes</label>' +
+              '<textarea id="logNotesInput" class="form-textarea" placeholder="e.g. 30 lb, 10/10/8 reps, felt strong"></textarea>' +
             "</div>" +
-            '<button type="button" class="btn-primary" id="saveLogEntryBtn">+ Add Progression Entry</button>' +
+            '<button type="button" class="btn-primary" id="saveLogEntryBtn">Add entry</button>' +
           "</div>" +
 
           '<div class="card">' +
             '<div class="filter-bar">' +
-              '<span style="font-weight: bold; font-size: 1rem;">Past Logs</span>' +
-              '<select id="logFilterSelect" class="filter-select">' + filterOptions + "</select>" +
+              '<div class="card-title">Past entries</div>' +
+              '<select id="logFilterSelect" class="filter-select" aria-label="Filter by exercise">' + filterOptions + "</select>" +
             "</div>" +
             '<div id="logEntriesList">' + entriesHtml + "</div>" +
           "</div>";
@@ -967,15 +1045,14 @@
         var html =
           '<div class="card">' +
             '<div class="card-title">' +
-              "<span>" + data.name + "</span>" +
-              '<span class="tag">' + data.tag + "</span>" +
+              "Checklist" +
             "</div>";
 
         if (data.type === "c25k") {
           html +=
             '<div class="checklist-item">' +
               '<input type="checkbox" id="c25kCheck" data-key="' + c25kKey + '"' + (isC25kChecked ? " checked" : "") + ">" +
-              '<label for="c25kCheck"><b>C25K Session</b></label>' +
+              '<label for="c25kCheck">C25K session</label>' +
             "</div>";
         }
 
@@ -983,27 +1060,27 @@
           html +=
             '<div class="checklist-item">' +
               '<input type="checkbox" id="jacksCheck" data-key="' + jacksKey + '"' + (isJacksChecked ? " checked" : "") + ">" +
-              '<label for="jacksCheck">100 Jumping Jacks</label>' +
+              '<label for="jacksCheck">100 jumping jacks</label>' +
             "</div>";
         }
 
         html +=
           '<div class="checklist-item">' +
             '<input type="checkbox" id="postureCheck" data-key="' + postureKey + '"' + (isPostureChecked ? " checked" : "") + ">" +
-            '<label for="postureCheck">Posture Routine <a class="ext-link" href="https://www.youtube.com/watch?v=XWQvmh_INTQ" target="_blank" rel="noopener">YouTube ↗</a></label>' +
+            '<label for="postureCheck">Posture routine <a class="ext-link" href="https://www.youtube.com/watch?v=XWQvmh_INTQ" target="_blank" rel="noopener">Watch on YouTube</a></label>' +
           "</div>" +
           '<div class="checklist-item">' +
             '<input type="checkbox" id="invCheck" data-key="' + invKey + '"' + (isInvChecked ? " checked" : "") + ">" +
-            '<label for="invCheck">Inversion Table Decompression (3-5 mins)</label>' +
+            '<label for="invCheck">Inversion table, 3–5 minutes</label>' +
           "</div>" +
           '<div class="checklist-item">' +
             '<input type="checkbox" id="massageCheck" data-key="' + massageKey + '"' + (isMassageChecked ? " checked" : "") + ">" +
-            '<label for="massageCheck">15-Minute Massage Chair Session</label>' +
+            '<label for="massageCheck">Massage chair, 15 minutes</label>' +
           "</div>" +
         "</div>";
 
         if (data.moves.length > 0) {
-          html += '<div class="card"><div class="card-title">Circuit Exercises</div>';
+          html += '<div class="card"><div class="card-title">Circuit, 3 sets each</div>';
           data.moves.forEach(function(move, mIdx) {
             html +=
               '<div class="exercise-block">' +
@@ -1020,15 +1097,15 @@
               var max = move.max || 30;
               var step = move.step || 1;
 
-              var optionsHtml = '<option value="0"' + (val === "0" ? " selected" : "") + ">-</option>";
+              var optionsHtml = '<option value="0"' + (val === "0" ? " selected" : "") + ">–</option>";
               for (var i = step; i <= max; i += step) {
                 optionsHtml += '<option value="' + i + '"' + (String(val) === String(i) ? " selected" : "") + ">" + i + "</option>";
               }
 
               html +=
-                '<div class="set-box">' +
-                  "<label>SET " + setNum + "</label>" +
-                  '<select data-key="' + setKey + '">' + optionsHtml + "</select>" +
+                '<div class="set-box' + (val !== "0" ? " filled" : "") + '">' +
+                  '<label for="' + setKey + '">Set ' + setNum + "</label>" +
+                  '<select id="' + setKey + '" data-key="' + setKey + '">' + optionsHtml + "</select>" +
                 "</div>";
             }
             html += "</div></div>";
@@ -1041,12 +1118,15 @@
         container.querySelectorAll('input[type="checkbox"]').forEach(function(cb) {
           cb.addEventListener("change", function() {
             setStorage(this.dataset.key, this.checked);
+            renderDayNav();
           });
         });
 
         container.querySelectorAll("select").forEach(function(sel) {
           sel.addEventListener("change", function() {
             setStorage(this.dataset.key, this.value);
+            this.parentNode.classList.toggle("filled", this.value !== "0");
+            renderDayNav();
           });
         });
       }
@@ -1084,6 +1164,12 @@
         renderWeekNav();
         renderDayNav();
         if (currentTab !== "log") renderMainContent();
+      });
+
+      document.addEventListener("keydown", function(e) {
+        if (e.key !== "Escape") return;
+        document.getElementById("guideModal").style.display = "none";
+        document.getElementById("resetModal").style.display = "none";
       });
 
       autoDetectDate();
