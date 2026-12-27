@@ -106,6 +106,8 @@
     .form-textarea { resize: vertical; min-height: 5rem; }
     .btn-primary, .btn-accent-sm, .btn-save-edit { background: var(--ink); color: var(--floor); border: 0; border-radius: .35rem; font-weight: 700; padding: .7rem 1.1rem; min-height: 2.9rem; white-space: nowrap; }
     .btn-primary { width: 100%; }
+    .btn-outline { width: 100%; min-height: 2.9rem; background: none; border: 2px solid var(--ink); border-radius: .35rem; font-weight: 700; }
+    .backup-btns { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; margin-top: .85rem; }
     .chip-list { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .75rem; }
     .exercise-chip { display: inline-flex; align-items: center; background: var(--sheet); border-radius: .35rem; padding-left: .7rem; }
     .chip-remove { background: none; border: 0; width: 2.5rem; height: 2.5rem; color: var(--ink-soft); }
@@ -660,6 +662,74 @@
         setStorage("progression_logs", JSON.stringify(logs));
       }
 
+      /* Backup file: progression entries, saved exercises and workout days */
+      var backupMessage = "";
+      var workoutKey = /^workout_\d{4}-\d{2}-\d{2}_[a-z0-9_-]+$/;
+
+      function saveBackup() {
+        var workouts = {};
+        try {
+          Object.keys(window.localStorage).forEach(function(key) {
+            if (workoutKey.test(key)) workouts[key] = window.localStorage.getItem(key);
+          });
+        } catch (e) {}
+        var logs = getProgressionLogs();
+        var file = { app: "daily-workout", version: 1, saved: getTodayISO(), exercises: getSavedExercises(), progression: logs, workouts: workouts };
+        var url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
+        var link = document.createElement("a");
+        link.href = url;
+        link.download = "workout-backup-" + getTodayISO() + ".json";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function() { URL.revokeObjectURL(url); }, 10000);
+        backupMessage = "Backup made with " + logs.length + (logs.length === 1 ? " entry" : " entries") + ". Check your downloads.";
+      }
+
+      /* Only adds what's missing. Nothing already on this device is changed or removed. */
+      function loadBackup(text) {
+        var file;
+        try { file = JSON.parse(text); } catch (e) {}
+        if (!file || file.app !== "daily-workout" || !Array.isArray(file.progression)) {
+          return "That isn't a workout backup file. Nothing was changed.";
+        }
+
+        var logs = getProgressionLogs();
+        var known = {};
+        logs.forEach(function(item) { known[item.id] = true; });
+        var added = 0;
+        file.progression.forEach(function(item) {
+          if (!item || typeof item.id !== "string" || typeof item.exercise !== "string" || typeof item.notes !== "string") return;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(item.date) || known[item.id]) return;
+          known[item.id] = true;
+          logs.push({ id: item.id, date: item.date, exercise: item.exercise, notes: item.notes });
+          added++;
+        });
+        logs.sort(function(a, b) { return (b.date || "").localeCompare(a.date || ""); });
+        saveProgressionLogs(logs);
+
+        var exercises = getSavedExercises();
+        (Array.isArray(file.exercises) ? file.exercises : []).forEach(function(name) {
+          if (typeof name !== "string" || !name.trim()) return;
+          if (!exercises.some(function(ex) { return ex.toLowerCase() === name.toLowerCase(); })) exercises.push(name);
+        });
+        saveSavedExercises(exercises);
+
+        var sets = 0;
+        var workouts = file.workouts && typeof file.workouts === "object" ? file.workouts : {};
+        Object.keys(workouts).forEach(function(key) {
+          var val = String(workouts[key]);
+          if (!workoutKey.test(key) || !/^(true|false|\d{1,3})$/.test(val)) return;
+          var now = getStorage(key, null);
+          if (now !== null && now !== "0" && now !== "false") return;
+          if (val === "0" || val === "false") return;
+          setStorage(key, val);
+          sets++;
+        });
+        if (!added && !sets) return "Everything in that backup was already here.";
+        return "Added " + added + (added === 1 ? " entry" : " entries") + " and " + sets + " workout sets and ticks.";
+      }
+
       function renderProgressionTab() {
         var container = document.getElementById("workoutContent");
         var logs = getProgressionLogs();
@@ -817,7 +887,37 @@
               '<select id="logFilterSelect" class="filter-select" aria-label="Filter by exercise">' + filterOptions + "</select>" +
             "</div>" +
             '<div id="logEntriesList">' + entriesHtml + "</div>" +
+          "</div>" +
+
+          '<div class="card">' +
+            '<div class="card-title">Backup</div>' +
+            "<p>Everything is saved in this browser only. Download a copy to keep it safe or move it to another device.</p>" +
+            '<div class="backup-btns">' +
+              '<button type="button" class="btn-primary" id="saveBackupBtn">Download backup</button>' +
+              '<button type="button" class="btn-outline" id="loadBackupBtn">Load backup</button>' +
+              '<input type="file" id="backupFile" accept=".json,application/json" hidden>' +
+            "</div>" +
+            '<p class="helper-hint" id="backupStatus" role="status">' + escapeHtml(backupMessage) + "</p>" +
           "</div>";
+        backupMessage = "";
+
+        document.getElementById("saveBackupBtn").addEventListener("click", function() {
+          saveBackup();
+          document.getElementById("backupStatus").innerText = backupMessage;
+          backupMessage = "";
+        });
+        document.getElementById("loadBackupBtn").addEventListener("click", function() {
+          document.getElementById("backupFile").click();
+        });
+        document.getElementById("backupFile").addEventListener("change", function() {
+          if (!this.files[0]) return;
+          var reader = new FileReader();
+          reader.onload = function() {
+            backupMessage = loadBackup(reader.result);
+            if (currentTab === "log") renderProgressionTab();
+          };
+          reader.readAsText(this.files[0]);
+        });
 
         if (draft) {
           if (draft.date) document.getElementById("logDateInput").value = draft.date;
