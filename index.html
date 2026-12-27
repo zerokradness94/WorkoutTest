@@ -345,7 +345,7 @@
           kind: "Workout 3",
           type: "workout",
           moves: [
-            { name: "Banded Rows", target: "Aim for 10–15 smooth reps", max: 30 },
+            { name: "Dip Bar Rows", target: "Aim for 6–12 smooth reps", max: 30 },
             { name: "Dips (Banded)", target: "Aim for 5–8 smooth reps", max: 30 },
             { name: "DB Lateral Raises (8 lb)", target: "Aim for 15–20 slow reps", max: 30 },
             { name: "Hanging Leg Raises", target: "Aim for 8–10 smooth reps", max: 30 }
@@ -1350,25 +1350,27 @@
           }
         },
         {
-          name: "Banded Rows",
-          works: "Mid back and lats",
+          name: "Dip Bar Rows",
+          works: "Mid back, lats and biceps",
           view: "Seen from the side",
-          box: [-92, -194, 184, 204],
-          a: { hx: -22, hy: -94, tilt: 57, x: 18, y: -66 }, b: { hx: -22, hy: -94, tilt: 57, x: 3, y: -95 },
-          phases: [["Pull your elbows back", 1, 0, 1], ["Squeeze shoulder blades", 0.8, 1, 1], ["Lower slowly", 1.8, 1, 0], ["Arms straight", 0.4, 0, 0]],
-          cues: ["Stand on the middle of the band, push your hips back and keep your back flat.", "Pull your elbows back past your ribs, hands toward your hips.", "Squeeze your shoulder blades. Keep your chest still, don't stand up as you pull."],
-          stills: [["Start: arms straight", 0], ["Finish: elbows back", 1], ["Avoid: standing up to pull", { hx: -5, hy: -100, tilt: 14, x: 10, y: -106 }]],
+          box: [-84, -132, 200, 142],
+          a: { y: -46, sag: 0 }, b: { y: -88, sag: 0 },
+          phases: [["Pull your chest up", 1.1, 0, 1], ["Squeeze shoulder blades", 0.8, 1, 1], ["Lower slowly", 2, 1, 0], ["Arms straight", 0.4, 0, 0]],
+          cues: ["Lie face up between the bars, one hand on each, palms facing each other.", "Pull your chest up between the bars, elbows back past your ribs.", "Keep one straight line from shoulders to knees. Walk your feet out to make it harder."],
+          stills: [["Start: arms straight", 0], ["Top: chest at the bars", 1], ["Avoid: hips sagging", { y: -76, sag: 24 }]],
           draw: function(q) {
-            var hip = pt(q.hx, q.hy), ankle = pt(0, -13), toe = pt(15, -5), h = pt(q.x, q.y);
-            var knee = joint(hip, ankle, THIGH, SHIN, -1), s = reach(hip, 180 - q.tilt, TORSO), body = sideBody(s, hip);
-            var e = joint(s, h, UA, FA, 1), out = floor(-86, 86, 0);
-            out += arm("g-far", add(s, 3, -1), add(e, 4, -1), add(h, 4, -1));
-            out += leg("g-far", add(hip, 2, 0), add(knee, 5, -1), add(ankle, 6, -1), add(toe, 6, -1));
+            var h = pt(10, -104), ankle = pt(84, -10), knee = pt(84, -54), toe = pt(98, -3), rise = knee.y - q.y;
+            var s = pt(knee.x - Math.sqrt(98 * 98 - rise * rise), q.y), hip = add(mix(s, knee, TORSO / (TORSO + THIGH)), 0, q.sag);
+            var e = joint(s, h, UA, FA, 1), body = sideBody(s, hip);
+            var out = floor(-80, 112, 0) + line("g-bar g-dim", pt(-34, -108), pt(58, -108));
+            out += arm("g-far", add(s, 3, -1), add(e, 4, -1), add(h, 4, -3));
+            out += leg("g-far", add(hip, 1, -1), add(knee, 4, -2), add(ankle, 5, -1), add(toe, 5, -1));
+            out += line("g-bar g-thin", pt(-36, -102), pt(-46, -3)) + line("g-bar g-thin", pt(56, -102), pt(66, -3));
             out += body.svg + leg("g-body", hip, knee, ankle, toe);
             out += muscle(limb(body.at(-6, -9), 4.2, body.at(-4.5, -32), 3));
-            out += band(add(h, -1, 2), pt(4, -3)) + band(add(h, 2, 2), pt(10, -3));
-            out += arm("g-body", s, e, h);
-            return { svg: out, pins: [[body.at(-8, -46), -24, -8], [e, -14, -22], [add(s, 4, -4), 8, -34]], track: [e] };
+            out += line("g-bar", pt(-38, -104), pt(58, -104));
+            out += arm("g-body", s, e, h) + along(s, e, 0.35, 0.72, 1.5, 3.4, 3);
+            return { svg: out, pins: [[h, 22, -16], [e, 10, 32], [mix(hip, knee, 0.5), 8, -26]], track: [s] };
           }
         },
         {
