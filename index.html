@@ -89,6 +89,8 @@
     .exercise-block:first-of-type { border-top: 0; }
     .exercise-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-weight: 700; }
     .target-hint { color: var(--ink-soft); font-weight: 400; font-size: .9375rem; }
+    .last-time { color: var(--ink-soft); font-size: .9375rem; }
+    .last-time b { color: var(--ink); }
     .sets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .6rem; }
     .set-box { position: relative; }
     .set-box label { position: absolute; left: .7rem; top: .45rem; font-size: .8125rem; font-weight: 500; pointer-events: none; }
@@ -339,12 +341,12 @@
           ]
         },
         Thu: {
-          name: "Form and squeeze",
+          name: "Rows and dips",
           kind: "Workout 3",
           type: "workout",
           moves: [
-            { name: "Pull-Ups (Banded)", target: "Aim for 5–8 smooth reps", max: 30 },
-            { name: "Deficit Push-Ups", target: "Aim for 8–12 smooth reps", max: 30 },
+            { name: "Banded Rows", target: "Aim for 10–15 smooth reps", max: 30 },
+            { name: "Dips (Banded)", target: "Aim for 5–8 smooth reps", max: 30 },
             { name: "DB Lateral Raises (8 lb)", target: "Aim for 15–20 slow reps", max: 30 },
             { name: "Hanging Leg Raises", target: "Aim for 8–10 smooth reps", max: 30 }
           ]
@@ -626,6 +628,27 @@
           };
           container.appendChild(btn);
         });
+      }
+
+      /* Reps from the most recent earlier day with this move, such as "8, 7, 6" */
+      function lastTime(move) {
+        var before = dateOf(currentDay), found = {}, latest = "";
+        var ending = setSuffix(move, "");
+        try {
+          Object.keys(window.localStorage).forEach(function(key) {
+            var m = /^workout_(\d{4}-\d{2}-\d{2})_(.+_s)([1-3])$/.exec(key);
+            if (!m || m[2] !== ending || m[1] >= before) return;
+            var reps = window.localStorage.getItem(key);
+            if (!reps || reps === "0") return;
+            (found[m[1]] = found[m[1]] || []).push([m[3], reps]);
+            if (m[1] > latest) latest = m[1];
+          });
+        } catch (e) {}
+        if (!latest) return "";
+        var d = latest.split("-");
+        var when = new Date(d[0], d[1] - 1, d[2]).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        var reps = found[latest].sort().map(function(r) { return r[1]; }).join(", ");
+        return '<p class="last-time">Last time: <b>' + escapeHtml(reps) + "</b> (" + when + ")</p>";
       }
 
       function getKey(suffix) {
@@ -1128,6 +1151,7 @@
                   "<span>" + move.name + "</span>" +
                   '<span class="target-hint">' + move.target + "</span>" +
                 "</div>" +
+                lastTime(move) +
                 '<div class="sets-grid">';
 
             for (var setNum = 1; setNum <= 3; setNum++) {
@@ -1323,6 +1347,28 @@
             out += along(s, hip, 0.2, 0.62, 5, 5, 3);
             out += arm("g-body", s, e, h) + disc("g-bar-end", h, 5) + along(s, e, 0.35, 0.72, -1.5, 3.8, 3.4);
             return { svg: out, pins: [[h, 24, -16], [e, 28, 6], [body.at(-6, 26), -26, -10]], track: [e] };
+          }
+        },
+        {
+          name: "Banded Rows",
+          works: "Mid back and lats",
+          view: "Seen from the side",
+          box: [-92, -194, 184, 204],
+          a: { hx: -22, hy: -94, tilt: 57, x: 18, y: -66 }, b: { hx: -22, hy: -94, tilt: 57, x: 3, y: -95 },
+          phases: [["Pull your elbows back", 1, 0, 1], ["Squeeze shoulder blades", 0.8, 1, 1], ["Lower slowly", 1.8, 1, 0], ["Arms straight", 0.4, 0, 0]],
+          cues: ["Stand on the middle of the band, push your hips back and keep your back flat.", "Pull your elbows back past your ribs, hands toward your hips.", "Squeeze your shoulder blades. Keep your chest still, don't stand up as you pull."],
+          stills: [["Start: arms straight", 0], ["Finish: elbows back", 1], ["Avoid: standing up to pull", { hx: -5, hy: -100, tilt: 14, x: 10, y: -106 }]],
+          draw: function(q) {
+            var hip = pt(q.hx, q.hy), ankle = pt(0, -13), toe = pt(15, -5), h = pt(q.x, q.y);
+            var knee = joint(hip, ankle, THIGH, SHIN, -1), s = reach(hip, 180 - q.tilt, TORSO), body = sideBody(s, hip);
+            var e = joint(s, h, UA, FA, 1), out = floor(-86, 86, 0);
+            out += arm("g-far", add(s, 3, -1), add(e, 4, -1), add(h, 4, -1));
+            out += leg("g-far", add(hip, 2, 0), add(knee, 5, -1), add(ankle, 6, -1), add(toe, 6, -1));
+            out += body.svg + leg("g-body", hip, knee, ankle, toe);
+            out += muscle(limb(body.at(-6, -9), 4.2, body.at(-4.5, -32), 3));
+            out += band(add(h, -1, 2), pt(4, -3)) + band(add(h, 2, 2), pt(10, -3));
+            out += arm("g-body", s, e, h);
+            return { svg: out, pins: [[body.at(-8, -46), -24, -8], [e, -14, -22], [add(s, 4, -4), 8, -34]], track: [e] };
           }
         },
         {
