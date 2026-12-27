@@ -57,14 +57,17 @@
 
     /* Loaded bar: one plate per day, rim fills as the day gets done */
     .week-picker { padding-top: 1.1rem; }
-    .nav-weeks { display: flex; gap: .4rem; }
-    .nav-weeks button { flex: 1; min-height: 2.75rem; background: none; border: 0; border-bottom: 3px solid var(--line); font-weight: 600; font-size: .9375rem; color: var(--ink-soft); }
-    .nav-weeks button.active { border-color: var(--ink); color: var(--ink); font-weight: 800; }
+    .nav-weeks { display: flex; align-items: center; justify-content: space-between; }
+    .nav-weeks button { min-width: 2.75rem; min-height: 2.75rem; background: none; border: 0; font-weight: 700; }
+    .week-arrow { font-size: 1.75rem; line-height: 1; }
+    .week-range { text-align: center; font-weight: 800; font-size: 1.0625rem; }
+    .week-range button { display: block; margin: 0 auto; min-height: 2rem; font-size: .9375rem; text-decoration: underline; text-underline-offset: .2em; }
     .nav-days { position: relative; display: flex; align-items: center; justify-content: space-between; height: 6.25rem; }
     .nav-days::before { content: ""; position: absolute; left: -1rem; right: -1rem; top: 50%; height: .7rem; margin-top: -.35rem; background: var(--steel); }
     .plate { position: relative; width: 13%; max-width: 4rem; aspect-ratio: 1; border: 0; border-radius: 50%; padding: 0;
       background: conic-gradient(var(--day) calc(var(--done) * 1%), color-mix(in srgb, var(--day) 32%, var(--sheet)) 0); transition: transform .18s; }
-    .plate span { position: absolute; inset: 15%; display: grid; place-items: center; border-radius: 50%; background: var(--sheet); color: var(--ink); font-size: .8125rem; font-weight: 700; }
+    .plate span { position: absolute; inset: 15%; display: grid; place-content: center; text-align: center; line-height: 1.1; border-radius: 50%; background: var(--sheet); color: var(--ink); font-size: .75rem; font-weight: 600; }
+    .plate b { display: block; font-size: .9375rem; font-weight: 800; }
     .plate.active { transform: scale(1.32); z-index: 1; }
     .plate.active span { background: var(--day); color: var(--on-day); inset: 13%; box-shadow: 0 0 0 2px var(--sheet); }
     .plate.today-marker::after { content: ""; position: absolute; left: 50%; bottom: -.75rem; width: .45rem; height: .45rem; margin-left: -.225rem; border-radius: 50%; background: var(--ink); }
@@ -272,6 +275,7 @@
       /* Only this app's keys. Other sites on the same github.io address share localStorage. */
       function isAppKey(key) {
         return key === "custom_exercises" || key === "progression_logs" ||
+          /^workout_\d{4}-\d{2}-\d{2}_/.test(key) ||
           /^(\d{4}-\d{2}_)?w[1-5]_(Mon|Tue|Wed|Thu|Fri|Sat|Sun)_/.test(key);
       }
 
@@ -303,14 +307,16 @@
 
       var workoutData = {
         Mon: {
-          name: "Dip focus",
+          name: "Leg day",
           kind: "Workout 1",
           type: "workout",
+          note: "First two weeks: do 2 sets and stop 2–3 reps early, so your legs are fresh for Tuesday's run.",
+          noteUntil: "2027-01-10",
           moves: [
-            { name: "Pull-Ups (Banded)", target: "Aim for 5–8 reps", max: 30 },
-            { name: "Dips (Banded)", target: "Aim for 5–8 reps", max: 30 },
-            { name: "DB Lateral Raises (8 lb)", target: "Aim for 15–25 reps", max: 30 },
-            { name: "Hanging Leg Raises", target: "Aim for 8–12 reps", max: 30 }
+            { name: "Bulgarian Split Squats", target: "Aim for 8–12 per leg", max: 30 },
+            { name: "Banded Romanian Deadlifts", target: "Aim for 12–15 reps", max: 30 },
+            { name: "Single-Leg Glute Bridges", target: "Aim for 10–15 per leg", max: 30 },
+            { name: "Single-Leg Calf Raises", target: "Aim for 12–20 per leg", max: 30 }
           ]
         },
         Tue: {
@@ -371,32 +377,14 @@
         }
       };
 
-      /* Monday is leg day from January 2027. Earlier months keep the old Monday so saved reps stay under the right moves. */
-      var dipMonday = workoutData.Mon;
-      var legMonday = {
-        name: "Leg day",
-        kind: "Workout 1",
-        type: "workout",
-        note: "First two weeks: do 2 sets and stop 2–3 reps early, so your legs are fresh for Tuesday's run.",
-        moves: [
-          { name: "Bulgarian Split Squats", target: "Aim for 8–12 per leg", max: 30 },
-          { name: "Banded Romanian Deadlifts", target: "Aim for 12–15 reps", max: 30 },
-          { name: "Single-Leg Glute Bridges", target: "Aim for 10–15 per leg", max: 30 },
-          { name: "Single-Leg Calf Raises", target: "Aim for 12–20 per leg", max: 30 }
-        ]
-      };
-
       var days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
       var jsDayMap = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat" };
 
       var currentTab = "week";
-      var currentWeek = 1;
+      var weekStart = null; // Monday of the week on screen
       var currentDay = "Mon";
-      var todayWeek = 1;
       var todayDay = "Mon";
       var todayISO = "";
-      var currentMonthKey = "";
-      var weeksInMonth = 4;
       var logFilterExercise = "ALL";
       var editingLogId = null;
 
@@ -478,63 +466,78 @@
         setTimerFill(0);
       }
 
+      function toISO(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      }
+
       function getTodayISO() {
-        var now = new Date();
-        var yyyy = now.getFullYear();
-        var mm = String(now.getMonth() + 1).padStart(2, "0");
-        var dd = String(now.getDate()).padStart(2, "0");
-        return yyyy + "-" + mm + "-" + dd;
+        return toISO(new Date());
+      }
+
+      function addDays(d, n) {
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+      }
+
+      function mondayOf(d) {
+        return addDays(d, -((d.getDay() + 6) % 7));
+      }
+
+      /* Real calendar date of a day in the week on screen */
+      function dateOf(day) {
+        return toISO(addDays(weekStart, days.indexOf(day)));
+      }
+
+      function dayKey(day, suffix) {
+        return "workout_" + dateOf(day) + "_" + suffix;
+      }
+
+      /* Sets are saved under the exercise name, so changing a workout never mixes up old reps */
+      function setSuffix(move, setNum) {
+        return move.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "_s" + setNum;
       }
 
       function autoDetectDate() {
         var now = new Date();
-        todayDay = jsDayMap[now.getDay()] || "Mon";
-        var dayOfMonth = now.getDate();
-        todayWeek = Math.ceil(dayOfMonth / 7);
-        todayISO = getTodayISO();
-        currentMonthKey = todayISO.slice(0, 7);
-        workoutData.Mon = currentMonthKey >= "2027-01" ? legMonday : dipMonday;
-        weeksInMonth = Math.ceil(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() / 7);
-
-        currentWeek = todayWeek;
+        todayDay = jsDayMap[now.getDay()];
+        todayISO = toISO(now);
+        weekStart = mondayOf(now);
         currentDay = todayDay;
 
         var options = { month: "short", day: "numeric", weekday: "short" };
         document.getElementById("dateBadge").innerText = now.toLocaleDateString(undefined, options);
       }
 
-      /* Older versions saved ticks and sets without a month. Keep them under the current month. */
-      function migrateOldKeys() {
-        try {
-          Object.keys(window.localStorage).forEach(function(key) {
-            if (!/^w[1-4]_/.test(key) || !isAppKey(key)) return;
-            var newKey = currentMonthKey + "_" + key;
-            if (window.localStorage.getItem(newKey) === null) {
-              window.localStorage.setItem(newKey, window.localStorage.getItem(key));
-            }
-            window.localStorage.removeItem(key);
-          });
-        } catch (e) {}
+      function showWeek(monday, day) {
+        weekStart = monday;
+        currentDay = day;
+        renderWeekNav();
+        renderDayNav();
+        renderMainContent();
       }
 
       function renderWeekNav() {
         var container = document.getElementById("weekNav");
-        container.innerHTML = "";
-        for (var i = 1; i <= weeksInMonth; i++) {
-          (function(weekNum) {
-            var btn = document.createElement("button");
-            btn.type = "button";
-            btn.innerText = "Week " + weekNum;
-            if (currentTab === "week" && weekNum === currentWeek) btn.classList.add("active");
-            btn.onclick = function() {
-              currentTab = "week";
-              currentWeek = weekNum;
-              renderWeekNav();
-              renderDayNav();
-              renderMainContent();
-            };
-            container.appendChild(btn);
-          })(i);
+        var end = addDays(weekStart, 6);
+        var isThisWeek = toISO(weekStart) === toISO(mondayOf(new Date()));
+        var short = { month: "short", day: "numeric" };
+        container.innerHTML =
+          '<button type="button" class="week-arrow" id="prevWeekBtn" aria-label="Previous week">‹</button>' +
+          '<div class="week-range"><span aria-live="polite">' + weekStart.toLocaleDateString(undefined, short) + " – " + end.toLocaleDateString(undefined, short) + "</span>" +
+            (isThisWeek ? "" : '<button type="button" id="thisWeekBtn">Back to today</button>') + "</div>" +
+          '<button type="button" class="week-arrow" id="nextWeekBtn" aria-label="Next week">›</button>';
+        document.getElementById("prevWeekBtn").onclick = function() {
+          showWeek(addDays(weekStart, -7), currentDay);
+          document.getElementById("prevWeekBtn").focus();
+        };
+        document.getElementById("nextWeekBtn").onclick = function() {
+          showWeek(addDays(weekStart, 7), currentDay);
+          document.getElementById("nextWeekBtn").focus();
+        };
+        if (!isThisWeek) {
+          document.getElementById("thisWeekBtn").onclick = function() {
+            autoDetectDate();
+            showWeek(weekStart, currentDay);
+          };
         }
 
         renderTabs();
@@ -568,12 +571,11 @@
       /* How much of a day is done: checklist items plus sets with reps entered */
       function getDayProgress(day) {
         var data = workoutData[day];
-        var prefix = currentMonthKey + "_w" + currentWeek + "_" + day + "_";
         var keys = [data.type === "c25k" ? "c25k" : "jacks", "posture", "inversion", "massage"];
-        var done = keys.filter(function(k) { return getStorage(prefix + k, "false") === "true"; }).length;
-        data.moves.forEach(function(move, m) {
+        var done = keys.filter(function(k) { return getStorage(dayKey(day, k), "false") === "true"; }).length;
+        data.moves.forEach(function(move) {
           for (var n = 1; n <= 3; n++) {
-            if (getStorage(prefix + "m" + m + "_s" + n, "0") !== "0") done++;
+            if (getStorage(dayKey(day, setSuffix(move, n)), "0") !== "0") done++;
           }
         });
         return { done: done, total: keys.length + data.moves.length * 3 };
@@ -604,15 +606,16 @@
         container.innerHTML = "";
         days.forEach(function(day) {
           var progress = getDayProgress(day);
-          var isToday = day === todayDay && currentWeek === todayWeek;
+          var date = addDays(weekStart, days.indexOf(day));
+          var isToday = toISO(date) === todayISO;
           var btn = document.createElement("button");
           btn.type = "button";
           btn.className = "plate c-" + day + (day === currentDay ? " active" : "") + (isToday ? " today-marker" : "");
           btn.dataset.day = day;
           btn.style.setProperty("--done", 100 * progress.done / progress.total);
-          btn.setAttribute("aria-label", day + ", " + workoutData[day].name + ", " + progress.done + " of " + progress.total + " done" + (isToday ? ", today" : ""));
+          btn.setAttribute("aria-label", date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + ", " + workoutData[day].name + ", " + progress.done + " of " + progress.total + " done" + (isToday ? ", today" : ""));
           if (day === currentDay) btn.setAttribute("aria-current", "date");
-          btn.innerHTML = "<span>" + day + "</span>";
+          btn.innerHTML = "<span>" + day + "<b>" + date.getDate() + "</b></span>";
           btn.onclick = function() {
             currentDay = day;
             renderDayNav();
@@ -624,7 +627,7 @@
       }
 
       function getKey(suffix) {
-        return currentMonthKey + "_w" + currentWeek + "_" + currentDay + "_" + suffix;
+        return dayKey(currentDay, suffix);
       }
 
       /* Custom Exercise List Storage */
@@ -1017,8 +1020,8 @@
         "</div>";
 
         if (data.moves.length > 0) {
-          html += '<div class="card"><div class="card-title">Circuit, 3 sets each</div>' + (data.note && currentMonthKey === "2027-01" ? '<p class="day-note">' + data.note + "</p>" : "");
-          data.moves.forEach(function(move, mIdx) {
+          html += '<div class="card"><div class="card-title">Circuit, 3 sets each</div>' + (data.note && dateOf(currentDay) <= data.noteUntil ? '<p class="day-note">' + data.note + "</p>" : "");
+          data.moves.forEach(function(move) {
             html +=
               '<div class="exercise-block">' +
                 '<div class="exercise-header">' +
@@ -1028,7 +1031,7 @@
                 '<div class="sets-grid">';
 
             for (var setNum = 1; setNum <= 3; setNum++) {
-              var setKey = getKey("m" + mIdx + "_s" + setNum);
+              var setKey = getKey(setSuffix(move, setNum));
               var val = getStorage(setKey, "0");
 
               var max = move.max || 30;
@@ -1630,7 +1633,6 @@
       });
 
       autoDetectDate();
-      migrateOldKeys();
       renderWeekNav();
       renderDayNav();
       renderMainContent();
