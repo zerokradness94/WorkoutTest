@@ -18,6 +18,11 @@
       --steel: #a4adb9;
       --rack: #15181e;
       --danger: #b3172a;
+      --fig: #4a5566;       /* form guide figures */
+      --fig-far: #a3adba;
+      --hit: #f0283f;
+      --band: #1b7fd6;
+      --good: #0a7a48;
     }
     /* Each day is a plate on the bar */
     .c-Mon { --day: #d9263a; --on-day: #fff; }
@@ -28,7 +33,7 @@
     .c-log { --day: #15181e; --on-day: #fff; }
 
     @media (prefers-color-scheme: dark) {
-      :root { --floor: #15181e; --sheet: #20252e; --ink: #f1f3f6; --ink-soft: #a9b2bf; --line: #3a424e; --steel: #6b7583; --rack: #0a0c10; --danger: #ff8c98; color-scheme: dark; }
+      :root { --floor: #15181e; --sheet: #20252e; --ink: #f1f3f6; --ink-soft: #a9b2bf; --line: #3a424e; --steel: #6b7583; --rack: #0a0c10; --danger: #ff8c98; --fig: #c3cbd6; --fig-far: #6d7887; --hit: #f0283f; --band: #4aa8f5; --good: #35b87b; color-scheme: dark; }
       .c-log { --day: #2b323d; }
     }
 
@@ -137,15 +142,45 @@
     .modal-head { display: flex; align-items: center; justify-content: space-between; }
     .modal-content h2 { font-size: 1.5rem; font-weight: 900; font-stretch: 120%; letter-spacing: -.02em; line-height: 1.1; }
     .modal-close { background: none; border: 0; padding: .6rem 0; font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
-    .guide-item { padding: 1.25rem 0; border-top: 1px solid var(--line); }
+    .guide-item { padding: 1.5rem 0; border-top: 1px solid var(--line); }
     .guide-item:first-of-type { border: 0; }
-    .guide-title { font-size: 1.125rem; font-weight: 800; }
-    .guide-desc { margin: .25rem 0 .75rem; }
-    .guide-svg { background: var(--sheet); border-radius: .35rem; padding: .5rem; color: var(--ink); }
-    .guide-svg [stroke="#38bdf8"] { stroke: currentColor; stroke-linecap: round; }
-    .guide-svg [fill="#38bdf8"] { fill: currentColor; }
-    .guide-svg [stroke="#94a3b8"] { stroke: var(--steel); }
-    .guide-svg [fill="#22c55e"] { fill: #d9263a; }
+    .guide-title { font-size: 1.25rem; font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; line-height: 1.2; }
+    .guide-works { margin: .2rem 0 .75rem; color: var(--ink-soft); }
+    .g-key { display: inline-block; width: .75rem; height: .75rem; margin-right: .4rem; border-radius: 50%; background: var(--hit); }
+    .guide-stage { background: var(--sheet); border-radius: .35rem; padding: .35rem .85rem .6rem; }
+    .guide-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; }
+    .guide-phase { font-weight: 800; line-height: 1.2; }
+    .guide-pause { background: none; border: 0; min-height: 2.75rem; padding: 0 0 0 .75rem; font-size: .9375rem; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+    .guide-stage svg { display: block; width: 100%; height: auto; max-height: 21rem; }
+    .guide-view { color: var(--ink-soft); font-size: .875rem; text-align: center; padding-top: .35rem; }
+    .guide-cues { list-style: none; counter-reset: cue; margin: .9rem 0; display: grid; gap: .55rem; }
+    .guide-cues li { counter-increment: cue; position: relative; padding-left: 2.1rem; }
+    .guide-cues li::before { content: counter(cue); position: absolute; left: 0; top: 0; width: 1.45rem; height: 1.45rem; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--floor); font-size: .8125rem; font-weight: 800; }
+    .guide-stills { display: flex; gap: .5rem; }
+    .guide-stills figure { flex: 1; min-width: 0; }
+    .guide-stills svg { display: block; width: 100%; height: auto; background: var(--sheet); border-radius: .35rem; border-bottom: 4px solid var(--good); padding: .3rem; }
+    .guide-stills .bad svg { border-color: var(--danger); }
+    .guide-stills figcaption { padding-top: .35rem; font-size: .8125rem; line-height: 1.3; }
+    .guide-stills figcaption b { display: block; }
+    .guide-stills .bad b { color: var(--danger); }
+    .g-edge { fill: var(--sheet); stroke: var(--sheet); stroke-width: 3; stroke-linejoin: round; }
+    .g-body { fill: var(--fig); }
+    .g-far { fill: var(--fig-far); }
+    .g-hit { fill: var(--hit); }
+    .g-bar { stroke: var(--steel); stroke-width: 6; stroke-linecap: round; }
+    .g-bar.g-thin { stroke-width: 4; }
+    .g-bar.g-dim { opacity: .45; }
+    .g-bar-end { fill: var(--steel); stroke: var(--ink); stroke-width: 1.5; }
+    .g-band { stroke: var(--band); stroke-width: 3; stroke-linecap: round; }
+    .g-floor { stroke: var(--line); stroke-width: 3; stroke-linecap: round; }
+    .g-guide { stroke: var(--steel); stroke-width: 1.5; stroke-dasharray: 4 4; }
+    .g-guide.g-over { stroke: var(--sheet); stroke-width: 2; }
+    .g-track { fill: none; stroke: var(--hit); stroke-width: 2; stroke-dasharray: 1 5; stroke-linecap: round; }
+    .g-gear { fill: var(--steel); }
+    .g-lb { fill: #15181e; font-size: 9.5px; font-weight: 800; text-anchor: middle; }
+    .g-lead { stroke: var(--ink); stroke-width: 1.25; }
+    .g-pin { fill: var(--ink); stroke: var(--sheet); stroke-width: 1.5; }
+    .g-num { fill: var(--floor); font-size: 11px; font-weight: 800; text-anchor: middle; }
     .reset-modal-btns { display: flex; gap: .6rem; margin-top: 1.25rem; }
     .reset-modal-btns button { flex: 1; min-height: 3rem; border: 0; border-radius: .35rem; font-weight: 700; }
     .btn-confirm-danger { background: #b3172a; color: #fff; }
@@ -202,129 +237,7 @@
     <div class="modal-content">
       <div class="modal-head"><h2 id="guideTitle">Form guide</h2><button type="button" class="modal-close" id="closeGuideBtn">Close</button></div>
 
-      <div class="guide-item">
-        <div class="guide-title">Pull-Ups / Chin-Ups</div>
-        <div class="guide-desc"><b>Target:</b> Lats & Biceps. Drive your elbows down toward your hips. Overhand grip hits upper back; underhand grip (chin-ups) hits biceps more.</div>
-        <div class="guide-svg">
-          <svg viewBox="0 0 200 120" width="100%" height="120">
-            <line x1="20" y1="15" x2="180" y2="15" stroke="#94a3b8" stroke-width="6" />
-            <g>
-              <animateTransform attributeName="transform" type="translate" values="0,25; 0,0; 0,25" dur="2.5s" repeatCount="indefinite" />
-              <circle cx="100" cy="35" r="10" fill="#38bdf8" />
-              <line x1="100" y1="45" x2="100" y2="80" stroke="#38bdf8" stroke-width="5" />
-              <line x1="100" y1="50" x2="70" y2="15" stroke="#38bdf8" stroke-width="4" />
-              <line x1="100" y1="50" x2="130" y2="15" stroke="#38bdf8" stroke-width="4" />
-              <line x1="100" y1="80" x2="85" y2="110" stroke="#38bdf8" stroke-width="4" />
-              <line x1="100" y1="80" x2="115" y2="110" stroke="#38bdf8" stroke-width="4" />
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">Chest Dips</div>
-        <div class="guide-desc"><b>Target:</b> Lower Chest & Triceps. Lean slightly forward (~20°) to target chest. Lower until upper arms are parallel to the floor (90° bend).</div>
-        <div class="guide-svg">
-          <svg viewBox="0 0 200 120" width="100%" height="120">
-            <line x1="50" y1="60" x2="50" y2="110" stroke="#94a3b8" stroke-width="6" />
-            <line x1="150" y1="60" x2="150" y2="110" stroke="#94a3b8" stroke-width="6" />
-            <g>
-              <animateTransform attributeName="transform" type="translate" values="0,0; 0,20; 0,0" dur="2.2s" repeatCount="indefinite" />
-              <circle cx="100" cy="25" r="10" fill="#38bdf8" />
-              <line x1="100" y1="35" x2="90" y2="70" stroke="#38bdf8" stroke-width="5" />
-              <polyline points="90,45 60,50 50,60" fill="none" stroke="#38bdf8" stroke-width="4" />
-              <polyline points="90,45 120,50 150,60" fill="none" stroke="#38bdf8" stroke-width="4" />
-              <line x1="90" y1="70" x2="80" y2="105" stroke="#38bdf8" stroke-width="4" />
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">Deficit Push-Ups</div>
-        <div class="guide-desc"><b>Target:</b> Mid Chest & Core. Use push-up handles to elevate hands. Lower down until chest dips below handle level for a deeper chest stretch.</div>
-        <div class="guide-svg">
-          <svg viewBox="0 0 200 120" width="100%" height="120">
-            <line x1="20" y1="90" x2="180" y2="90" stroke="#94a3b8" stroke-width="4" />
-            <g>
-              <animateTransform attributeName="transform" type="translate" values="0,0; 0,15; 0,0" dur="2s" repeatCount="indefinite" />
-              <circle cx="160" cy="45" r="10" fill="#38bdf8" />
-              <line x1="160" y1="55" x2="70" y2="70" stroke="#38bdf8" stroke-width="5" />
-              <line x1="140" y1="58" x2="140" y2="90" stroke="#38bdf8" stroke-width="4" />
-              <line x1="70" y1="70" x2="30" y2="90" stroke="#38bdf8" stroke-width="4" />
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">DB Lateral Raises</div>
-        <div class="guide-desc"><b>Target:</b> Side Shoulders (Width). Raise 8 lb dumbbells outward with elbows slightly bent. Take 3 seconds to lower for maximum burn.</div>
-        <div class="guide-svg">
-          <svg viewBox="0 0 200 120" width="100%" height="120">
-            <circle cx="100" cy="25" r="10" fill="#38bdf8" />
-            <line x1="100" y1="35" x2="100" y2="80" stroke="#38bdf8" stroke-width="5" />
-            <line x1="100" y1="80" x2="85" y2="115" stroke="#38bdf8" stroke-width="4" />
-            <line x1="100" y1="80" x2="115" y2="115" stroke="#38bdf8" stroke-width="4" />
-            <g>
-              <animateTransform attributeName="transform" type="rotate" values="0 100 45; -30 100 45; 0 100 45" dur="2.5s" repeatCount="indefinite" />
-              <polyline points="30,75 100,45 170,75" fill="none" stroke="#38bdf8" stroke-width="4" />
-              <circle cx="25" cy="75" r="6" fill="#22c55e" />
-              <circle cx="175" cy="75" r="6" fill="#22c55e" />
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">DB Rear Delt Flyes</div>
-        <div class="guide-desc"><b>Target:</b> Rear Shoulders & Upper Back. Hinge forward at the hips. Raise 8 lb dumbbells wide to the sides, driving with your back elbows to fix posture.</div>
-        <div class="guide-svg">
-          <svg viewBox="0 0 200 120" width="100%" height="120">
-            <circle cx="150" cy="40" r="10" fill="#38bdf8" />
-            <line x1="150" y1="50" x2="100" y2="60" stroke="#38bdf8" stroke-width="5" />
-            <line x1="100" y1="60" x2="80" y2="105" stroke="#38bdf8" stroke-width="4" />
-            <g>
-              <animateTransform attributeName="transform" type="translate" values="0,0; 0,-10; 0,0" dur="2s" repeatCount="indefinite" />
-              <polyline points="120,80 125,52 130,80" fill="none" stroke="#38bdf8" stroke-width="4" />
-              <circle cx="120" cy="85" r="5" fill="#22c55e" />
-              <circle cx="130" cy="85" r="5" fill="#22c55e" />
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">Hanging Leg Raises</div>
-        <div class="guide-desc"><b>Target:</b> Lower Abs & Core. Hang from pull-up bar. Lift knees or legs upward smoothly without swinging. Tilt pelvis at top to contract abs.</div>
-        <div class="guide-svg">
-          <svg viewBox="0 0 200 120" width="100%" height="120">
-            <line x1="20" y1="15" x2="180" y2="15" stroke="#94a3b8" stroke-width="6" />
-            <circle cx="100" cy="35" r="10" fill="#38bdf8" />
-            <line x1="100" y1="45" x2="100" y2="75" stroke="#38bdf8" stroke-width="5" />
-            <line x1="100" y1="45" x2="80" y2="15" stroke="#38bdf8" stroke-width="4" />
-            <line x1="100" y1="45" x2="120" y2="15" stroke="#38bdf8" stroke-width="4" />
-            <g>
-              <animateTransform attributeName="transform" type="rotate" values="0 100 75; -45 100 75; 0 100 75" dur="2.2s" repeatCount="indefinite" />
-              <polyline points="100,75 100,105 100,115" fill="none" stroke="#38bdf8" stroke-width="5" />
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <div class="guide-item">
-        <div class="guide-title">Plank Hold</div>
-        <div class="guide-desc"><b>Target:</b> Full Core Stability. Rest on forearms and toes. Keep your body in a straight line from ears to ankles. Squeeze glutes and belly button.</div>
-        <div class="guide-svg">
-          <svg viewBox="0 0 200 120" width="100%" height="120">
-            <line x1="20" y1="90" x2="180" y2="90" stroke="#94a3b8" stroke-width="4" />
-            <circle cx="160" cy="55" r="10" fill="#38bdf8" />
-            <line x1="160" y1="65" x2="50" y2="70" stroke="#38bdf8" stroke-width="5" />
-            <polyline points="150,65 150,90 165,90" fill="none" stroke="#38bdf8" stroke-width="4" />
-            <line x1="50" y1="70" x2="40" y2="90" stroke="#38bdf8" stroke-width="4" />
-          </svg>
-        </div>
-      </div>
+      <div id="guideList"></div>
     </div>
   </div>
 
@@ -433,19 +346,26 @@
           moves: []
         },
         Sat: {
-          name: "Active light reset",
+          name: "Weekend push and pull",
           kind: "Workout 4",
           type: "workout",
           moves: [
-            { name: "Light Deficit Push-Ups", target: "Aim for 8–10 easy reps", max: 30 },
-            { name: "Light Banded Pull-Ups", target: "Aim for 8–10 easy reps", max: 30 }
+            { name: "Deficit Push-Ups", target: "Aim for 8–15 reps", max: 30 },
+            { name: "Pull-Ups (Banded)", target: "Aim for 5–8 reps", max: 30 },
+            { name: "DB Rear Delt Flyes (8 lb)", target: "Aim for 15–25 reps", max: 30 },
+            { name: "Hanging Leg Raises", target: "Aim for 8–12 reps", max: 30 }
           ]
         },
         Sun: {
-          name: "Run 3",
-          kind: "Couch to 5K",
+          name: "Run 3 and circuit",
+          kind: "Couch to 5K and Workout 5",
           type: "c25k",
-          moves: []
+          moves: [
+            { name: "Dips (Banded)", target: "Aim for 5–8 reps", max: 30 },
+            { name: "Chin-Ups (Banded)", target: "Aim for 5–8 reps", max: 30 },
+            { name: "DB Lateral Raises (8 lb)", target: "Aim for 15–25 reps", max: 30 },
+            { name: "Plank Hold", target: "Aim for 45–60 secs", max: 90, step: 5 }
+          ]
         }
       };
 
@@ -615,8 +535,7 @@
           }
           btn.onclick = function() {
             if (tab[0] === "guide") {
-              document.getElementById("guideModal").style.display = "block";
-              document.getElementById("closeGuideBtn").focus();
+              openGuide();
               return;
             }
             currentTab = tab[0];
@@ -1131,6 +1050,432 @@
         });
       }
 
+      /* ---------- Form guide ----------
+         Each figure is a small skeleton: limbs keep their length and elbows and knees are solved
+         from where the hands and feet are, so the joints bend the way they do in the real move. */
+      var UA = 31, FA = 32, TORSO = 52, THIGH = 46, SHIN = 44;
+
+      function pt(x, y) { return { x: x, y: y }; }
+      function add(p, x, y) { return pt(p.x + x, p.y + y); }
+      function rad(deg) { return deg * Math.PI / 180; }
+      function mix(a, b, t) { return pt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); }
+      function n1(v) { return Math.round(v * 10) / 10; }
+      /* 0 degrees points straight down, positive turns toward the right */
+      function reach(p, deg, len) { return pt(p.x + Math.sin(rad(deg)) * len, p.y + Math.cos(rad(deg)) * len); }
+
+      /* Middle joint between a and b. side picks which way it bends. */
+      function joint(a, b, la, lb, side) {
+        var dx = b.x - a.x, dy = b.y - a.y;
+        var d = Math.sqrt(dx * dx + dy * dy) || 0.01;
+        var along = (d * d + la * la - lb * lb) / (2 * d);
+        var out = Math.sqrt(Math.max(0, la * la - along * along)) * side;
+        return pt(a.x + (dx * along - dy * out) / d, a.y + (dy * along + dx * out) / d);
+      }
+
+      /* Rounded limb that tapers from radius ra to rb */
+      function limb(a, ra, b, rb) {
+        var d = Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+        if (d <= Math.abs(ra - rb) + 0.1) {
+          var c = ra > rb ? a : b, r = Math.max(ra, rb);
+          return "M" + n1(c.x - r) + " " + n1(c.y) + "a" + r + " " + r + " 0 1 0 " + 2 * r + " 0a" + r + " " + r + " 0 1 0 " + -2 * r + " 0Z";
+        }
+        var th = Math.atan2(b.y - a.y, b.x - a.x), ac = Math.acos((ra - rb) / d);
+        function on(c, r, ang) { return n1(c.x + r * Math.cos(ang)) + " " + n1(c.y + r * Math.sin(ang)); }
+        return "M" + on(a, ra, th + ac) + "L" + on(b, rb, th + ac) +
+          "A" + rb + " " + rb + " 0 " + (ac > Math.PI / 2 ? 1 : 0) + " 0 " + on(b, rb, th - ac) +
+          "L" + on(a, ra, th - ac) + "A" + ra + " " + ra + " 0 " + (ac < Math.PI / 2 ? 1 : 0) + " 0 " + on(a, ra, th + ac) + "Z";
+      }
+
+      function poly(points) {
+        return "M" + points.map(function(p) { return n1(p.x) + " " + n1(p.y); }).join("L") + "Z";
+      }
+
+      /* A body part: outlined in the background color so overlapping limbs stay readable */
+      function part(cls, shapes) {
+        var d = shapes.join("");
+        return '<path class="g-edge" d="' + d + '"/><path class="' + cls + '" d="' + d + '"/>';
+      }
+      function muscle(d) { return '<path class="g-hit" d="' + d + '"/>'; }
+      /* Muscle lying along a bone, pushed sideways by off */
+      function along(a, b, t0, t1, off, r0, r1) {
+        var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        var ox = -dy / d * off, oy = dx / d * off;
+        return muscle(limb(add(mix(a, b, t0), ox, oy), r0, add(mix(a, b, t1), ox, oy), r1));
+      }
+      function line(cls, a, b) {
+        return '<line class="' + cls + '" x1="' + n1(a.x) + '" y1="' + n1(a.y) + '" x2="' + n1(b.x) + '" y2="' + n1(b.y) + '"/>';
+      }
+      function disc(cls, c, r) { return '<circle class="' + cls + '" cx="' + n1(c.x) + '" cy="' + n1(c.y) + '" r="' + r + '"/>'; }
+
+      function arm(cls, s, e, h) { return part(cls, [limb(s, 7, e, 5), limb(e, 5.2, h, 3.6), limb(h, 4.4, h, 4.4)]); }
+      function leg(cls, hip, knee, ankle, toe) {
+        return part(cls, [limb(hip, 10, knee, 6.4), limb(knee, 6.6, ankle, 4), limb(ankle, 4, toe, 2.8)]);
+      }
+      /* Side-on head and torso. Facing right. */
+      function sideBody(s, hip) {
+        var ang = Math.atan2(s.x - hip.x, hip.y - s.y);
+        var fx = Math.cos(ang), fy = Math.sin(ang), ux = Math.sin(ang), uy = -Math.cos(ang);
+        function at(f, u) { return pt(s.x + fx * f + ux * u, s.y + fy * f + uy * u); }
+        return {
+          at: at,
+          head: at(3, 25),
+          svg: part("g-body", [
+            limb(at(0, 2), 5.5, at(2, 18), 5),
+            limb(at(3, 25), 10.5, at(4, 22), 9),
+            limb(at(11, 23), 3, at(8, 18), 4),
+            limb(at(1, -6), 11.5, at(1, -30), 9),
+            limb(at(1, -30), 9, hip, 10.5)
+          ])
+        };
+      }
+      /* Head-on or from-behind torso. s and hip are midpoints. */
+      function frontBody(s, hip) {
+        return part("g-body", [
+          limb(add(s, 0, -2), 5.5, add(s, 0, -16), 5),
+          limb(add(s, 0, -27), 10, add(s, 0, -22), 8),
+          limb(add(s, -13, 2), 6, add(s, 13, 2), 6),
+          poly([add(s, -19, 3), add(hip, -12, -16), add(hip, -14, 3), add(hip, 14, 3), add(hip, 12, -16), add(s, 19, 3)])
+        ]);
+      }
+      function dumbbell(p) {
+        return disc("g-edge", p, 8.5) + disc("g-gear", p, 8.5) +
+          '<text class="g-lb" x="' + n1(p.x) + '" y="' + n1(p.y + 3.4) + '">8</text>';
+      }
+      function band(a, b) { return line("g-band", a, b); }
+      function floor(x1, x2, y) { return line("g-floor", pt(x1, y), pt(x2, y)); }
+
+      function plankBody(s, bend, hipSide) {
+        /* Straight line from ankle to shoulder unless bend pulls the hips out of it */
+        var ankle = pt(4, -13);
+        var shoulder = pt(s.x - bend, s.y);
+        var hip = joint(ankle, shoulder, THIGH + SHIN, TORSO, hipSide);
+        return { ankle: ankle, toe: pt(9, -3), s: shoulder, hip: hip, knee: mix(ankle, hip, SHIN / (THIGH + SHIN)) };
+      }
+
+      var guide = [
+        {
+          name: "Pull-Ups (Banded)",
+          works: "Lats and upper back",
+          view: "Seen from behind",
+          box: [-92, -42, 184, 256],
+          a: { y: 59, k: 1 }, b: { y: 9, k: 0.9 },
+          phases: [["Pull up", 1.1, 0, 1], ["Chin over the bar", 0.6, 1, 1], ["Lower slowly", 2.2, 1, 0], ["Arms straight", 0.5, 0, 0]],
+          cues: ["Hands a bit wider than your shoulders, palms facing away.", "Drive your elbows down toward your hips.", "Finish with your chin over the bar, then lower until your arms are straight."],
+          stills: [["Start: arms straight", 0], ["Finish: chin over bar", 1], ["Avoid: stopping short", { y: 36, k: 0.95 }]],
+          draw: function(q) {
+            var s = pt(0, q.y), hip = add(s, 0, TORSO), out = "", pins = {};
+            out += band(pt(-2.5, 0), add(hip, -5, 96)) + band(pt(2.5, 0), add(hip, 5, 96));
+            out += line("g-bar", pt(-86, 0), pt(86, 0));
+            [-1, 1].forEach(function(m) {
+              out += leg("g-body", add(hip, 8 * m, 2), add(hip, 9 * m, 47), add(hip, 6 * m, 90), add(hip, 7 * m, 95));
+            });
+            out += line("g-band", add(hip, -9, 98), add(hip, 9, 98));
+            out += frontBody(s, hip);
+            [-1, 1].forEach(function(m) {
+              out += muscle(poly([add(s, 17 * m, 9), add(s, 3 * m, 21), add(s, 3 * m, 42), add(s, 11 * m, 34)]));
+              out += muscle(limb(add(s, 5 * m, 5), 3, add(s, 11 * m, 5), 3));
+              var sh = add(s, 19 * m, 2), h = pt(38 * m, 0), e = joint(sh, h, UA * q.k, FA * q.k, m);
+              out += arm("g-body", sh, e, h);
+              if (m > 0) { pins.hand = h; pins.elbow = e; }
+            });
+            return { svg: out, pins: [[pins.hand, 22, -17], [pins.elbow, 22, 10], [add(s, -8, -24), -30, -12]], track: [pins.elbow, pt(-pins.elbow.x, pins.elbow.y)] };
+          }
+        },
+        {
+          name: "Chin-Ups (Banded)",
+          works: "Biceps and lats",
+          view: "Seen from the side",
+          box: [-92, -46, 184, 260],
+          a: { x: -4, y: 61, hx: -5, th: 4, sh: -8 }, b: { x: -21, y: 11, hx: 5, th: 2, sh: -10 },
+          phases: [["Pull up", 1.1, 0, 1], ["Chin over the bar", 0.6, 1, 1], ["Lower slowly", 2.2, 1, 0], ["Arms straight", 0.5, 0, 0]],
+          cues: ["Hands shoulder-width, palms facing you.", "Keep your elbows in front of your ribs and pull them down.", "Bring your chin over the bar without kicking your legs."],
+          stills: [["Start: arms straight", 0], ["Finish: chin over bar", 1], ["Avoid: kicking up", { x: -22, y: 34, hx: 20, th: 62, sh: -20 }]],
+          draw: function(q) {
+            var s = pt(q.x, q.y), h = pt(0, 0);
+            var hip = pt(s.x + q.hx, s.y + Math.sqrt(TORSO * TORSO - q.hx * q.hx));
+            var knee = reach(hip, q.th, THIGH), ankle = reach(knee, q.sh, SHIN), toe = add(ankle, 13, 6);
+            var e = joint(s, h, UA, FA, 1), body = sideBody(s, hip);
+            var out = arm("g-far", add(s, 3, -1), add(e, 3, -1), h);
+            out += leg("g-far", add(hip, 2, 0), add(knee, 4, -1), add(ankle, 4, -1), add(toe, 4, -1));
+            out += band(h, add(ankle, 5, 9));
+            out += leg("g-body", hip, knee, ankle, toe) + body.svg;
+            out += along(s, hip, 0.2, 0.62, 5, 5, 3);
+            out += arm("g-body", s, e, h) + disc("g-bar-end", h, 5) + along(s, e, 0.35, 0.72, -1.5, 3.8, 3.4);
+            return { svg: out, pins: [[h, 24, -16], [e, 28, 6], [body.at(-6, 26), -26, -10]], track: [e] };
+          }
+        },
+        {
+          name: "Dips (Banded)",
+          works: "Lower chest and triceps",
+          view: "Seen from the side",
+          box: [-92, -104, 184, 214],
+          a: { x: 9, y: -61, lean: 14 }, b: { x: 24, y: -30, lean: 27 },
+          phases: [["Lower slowly", 2, 0, 1], ["Upper arms level", 0.5, 1, 1], ["Press up", 1.1, 1, 0], ["Lock out", 0.5, 0, 0]],
+          cues: ["Lean your chest forward about 20°.", "Lower until your upper arms are level with the floor and your elbows are at 90°.", "Keep your forearms close to vertical and press back up."],
+          stills: [["Start: arms straight", 0], ["Bottom: elbows at 90°", 1], ["Avoid: dropping too deep", { x: 27, y: -11, lean: 24 }]],
+          draw: function(q) {
+            var h = pt(0, -3), s = pt(q.x, q.y), hip = reach(s, -q.lean, TORSO);
+            var knee = reach(hip, 8, THIGH), ankle = reach(knee, -72, SHIN), toe = add(ankle, -12, 5);
+            var e = joint(s, h, UA, FA, 1), body = sideBody(s, hip);
+            var out = floor(-88, 88, 106) + line("g-bar g-dim", pt(-48, -5), pt(56, -5));
+            out += arm("g-far", add(s, 3, -1), add(e, 3, -1), add(h, 3, -2));
+            out += leg("g-far", add(hip, 2, 0), add(knee, 4, -2), add(ankle, 4, -2), add(toe, 4, -2));
+            out += leg("g-body", hip, knee, ankle, toe) + body.svg;
+            out += muscle(limb(body.at(6, -8), 5.5, body.at(5, -17), 4));
+            out += band(add(h, -3, 3), add(knee, -9, 6)) + band(add(h, 3, 3), add(knee, -3, 7));
+            out += line("g-bar", pt(-52, 0), pt(52, 0)) + line("g-bar", pt(-46, 0), pt(-46, 104)) + line("g-bar", pt(46, 0), pt(46, 104));
+            out += arm("g-body", s, e, h) + along(s, e, 0.3, 0.75, 2, 3.8, 3.2);
+            return { svg: out, pins: [[body.at(8, -8), 30, 4], [e, -26, -14], [mix(e, h, 0.6), -28, 8]], track: [s] };
+          }
+        },
+        {
+          name: "Deficit Push-Ups",
+          works: "Chest, triceps and core",
+          view: "Seen from the side",
+          box: [-14, -116, 214, 132],
+          a: { y: -73, bend: 0 }, b: { y: -24, bend: 0 },
+          phases: [["Lower slowly", 2, 0, 1], ["Chest below the handles", 0.5, 1, 1], ["Push up", 1, 1, 0], ["Lock out", 0.4, 0, 0]],
+          cues: ["Grip the handles directly under your shoulders.", "Hold one straight line from head to heels. Squeeze your glutes.", "Lower until your chest dips below the handles, elbows angled back about 45°."],
+          stills: [["Start: arms straight", 0], ["Bottom: chest below handles", 1], ["Avoid: hips sagging", { y: -68, bend: 9 }]],
+          draw: function(q) {
+            var h = pt(133, -15), dy = -13 - q.y;
+            var p = plankBody(pt(4 + Math.sqrt(141.8 * 141.8 - dy * dy), q.y), q.bend, 1);
+            var e = joint(p.s, h, UA, FA, 1), body = sideBody(p.s, p.hip);
+            var out = floor(-10, 196, 0) + line("g-guide", pt(100, -15), pt(192, -15));
+            out += arm("g-far", add(p.s, 2, -1), add(e, 4, -2), add(h, 4, -1));
+            out += leg("g-body", p.hip, p.knee, p.ankle, p.toe) + body.svg;
+            out += muscle(limb(body.at(6, -7), 5.5, body.at(6, -17), 4));
+            out += line("g-bar g-thin", pt(123, -12), pt(143, -12)) + line("g-bar g-thin", pt(126, -12), pt(122, -2)) + line("g-bar g-thin", pt(140, -12), pt(144, -2));
+            out += arm("g-body", p.s, e, h) + along(p.s, e, 0.3, 0.75, 2, 3.8, 3.2);
+            return { svg: out, pins: [[h, 34, -2], [p.knee, -6, -28], [e, -16, -24]], track: [p.s] };
+          }
+        },
+        {
+          name: "DB Lateral Raises (8 lb)",
+          works: "Side shoulders",
+          view: "Seen from the front",
+          box: [-106, -46, 212, 206],
+          a: { arm: 9, soft: 7, up: 0 }, b: { arm: 86, soft: 7, up: 0 },
+          phases: [["Raise out to the sides", 1, 0, 1], ["Stop at shoulder height", 0.5, 1, 1], ["Lower for 3 seconds", 3, 1, 0], ["Reset", 0.3, 0, 0]],
+          cues: ["Keep a slight bend in your elbows the whole time.", "Lead with your elbows and stop at shoulder height.", "Keep your shoulders down, away from your ears."],
+          stills: [["Start: arms at sides", 0], ["Top: shoulder height", 1], ["Avoid: shrugging too high", { arm: 122, soft: 7, up: 6 }]],
+          draw: function(q) {
+            var s = pt(0, 0), hip = pt(0, TORSO), out = floor(-100, 100, 153), pins = {}, track = [];
+            out += line("g-guide", pt(-100, 0), pt(100, 0));
+            [-1, 1].forEach(function(m) { out += leg("g-body", add(hip, 8 * m, 2), add(hip, 11 * m, 47), add(hip, 12 * m, 90), add(hip, 16 * m, 97)); });
+            out += frontBody(s, hip);
+            [-1, 1].forEach(function(m) {
+              var sh = pt(19 * m, 2 - q.up), e = reach(sh, q.arm * m, UA), h = reach(e, (q.arm - q.soft) * m, FA);
+              out += arm("g-body", sh, e, h) + along(sh, e, 0, 0.42, 0, 5.6, 3);
+              out += dumbbell(h);
+              track.push(h);
+              if (m > 0) pins = { e: e, h: h, s: sh };
+              else pins.l = sh;
+            });
+            return { svg: out, pins: [[pins.e, 14, 24], [pins.h, 0, -23], [pt(-15, -3), -22, -24]], track: track };
+          }
+        },
+        {
+          name: "DB Rear Delt Flyes (8 lb)",
+          works: "Rear shoulders and upper back",
+          view: "Side view, then front view",
+          box: [-32, -64, 274, 172],
+          a: { arm: 4, tilt: 70 }, b: { arm: 84, tilt: 70 },
+          phases: [["Raise wide to the sides", 1, 0, 1], ["Squeeze shoulder blades", 0.6, 1, 1], ["Lower slowly", 2, 1, 0], ["Hang", 0.3, 0, 0]],
+          cues: ["Push your hips back until your torso is close to level with the floor.", "Keep your back flat and your knees soft.", "Sweep your arms out wide, elbows slightly bent, and squeeze your shoulder blades."],
+          stills: [["Start: arms hang", 0], ["Top: arms wide", 1], ["Avoid: standing too tall", { arm: 70, tilt: 42 }]],
+          draw: function(q) {
+            /* Side view */
+            var hip = pt(0, 5), ankle = pt(12, 90), toe = pt(26, 96);
+            var knee = joint(hip, ankle, THIGH, SHIN, -1), s = reach(hip, 180 - q.tilt, TORSO), body = sideBody(s, hip);
+            var short = Math.cos(rad(q.arm)), h = add(s, -4, 62 * short - 4 * (1 - short)), e = add(s, -3, 31 * short - 5 * (1 - short));
+            var out = floor(-26, 236, 100);
+            out += leg("g-far", add(hip, 2, 0), add(knee, 5, -1), add(ankle, 6, -2), add(toe, 6, -2));
+            out += leg("g-body", hip, knee, ankle, toe) + body.svg;
+            out += muscle(limb(body.at(-7, -8), 3.6, body.at(-6, -20), 3));
+            out += arm("g-body", s, e, h) + muscle(limb(add(s, -4, -1), 4.6, add(s, -4, -1), 4.6)) + dumbbell(h);
+
+            /* Front view of the same moment */
+            var c = pt(158, s.y), hy = hip.y + 4, wide = [], fe;
+            [-1, 1].forEach(function(m) { out += leg("g-far", pt(c.x + 9 * m, hy), pt(c.x + 11 * m, 48), pt(c.x + 11 * m, 91), pt(c.x + 14 * m, 97)); });
+            out += part("g-body", [limb(add(c, -13, 3), 7.5, add(c, 13, 3), 7.5), poly([add(c, -19, 3), pt(c.x - 12, hy + 4), pt(c.x + 12, hy + 4), add(c, 19, 3)])]);
+            [-1, 1].forEach(function(m) {
+              var sh = add(c, 19 * m, 3), el = reach(sh, q.arm * m, 25), ha = reach(el, (q.arm - 14) * m, 26);
+              out += arm("g-body", sh, el, ha) + muscle(limb(add(sh, 0, -2), 4.4, add(mix(sh, el, 0.25), 0, -1), 3)) + dumbbell(ha);
+              wide.push(ha);
+              if (m > 0) fe = el;
+            });
+            var up = 25 * Math.cos(rad(q.tilt));
+            out += part("g-body", [limb(add(c, 0, -up), 10, add(c, 0, 4 - up), 8.5)]);
+            return { svg: out, pins: [[add(hip, -8, 0), -14, -24], [mix(s, hip, 0.5), 0, -32], [fe, 16, -26]], track: wide };
+          }
+        },
+        {
+          name: "Hanging Leg Raises",
+          works: "Lower abs and core",
+          view: "Seen from the side",
+          box: [-84, -16, 200, 236],
+          a: { sx: -3, hx: 0, leg: 2, knee: 6 }, b: { sx: -6, hx: 9, leg: 88, knee: 8 },
+          phases: [["Raise your legs", 1.3, 0, 1], ["Tilt your pelvis up", 0.6, 1, 1], ["Lower with control", 2.2, 1, 0], ["Stop the swing", 0.5, 0, 0]],
+          cues: ["Hang with straight arms and tight shoulders.", "Lift your legs until they're level with your hips. Bend your knees to make it easier.", "Curl your pelvis up at the top to finish with your abs."],
+          stills: [["Start: still hang", 0], ["Top: legs level", 1], ["Avoid: swinging", { sx: -32, hx: -20, leg: 34, knee: 30 }]],
+          draw: function(q) {
+            var h = pt(0, 0), s = pt(q.sx, Math.sqrt(62.6 * 62.6 - q.sx * q.sx));
+            var hip = pt(s.x + q.hx, s.y + Math.sqrt(TORSO * TORSO - q.hx * q.hx));
+            var knee = reach(hip, q.leg, THIGH), ankle = reach(knee, q.leg - q.knee, SHIN), toe = reach(ankle, q.leg + 38, 13);
+            var e = joint(s, h, UA, FA, 1), body = sideBody(s, hip);
+            var out = arm("g-far", add(s, 3, -1), add(e, 3, 0), h);
+            out += leg("g-far", add(hip, 1, -1), add(knee, 2, -3), add(ankle, 2, -3), add(toe, 2, -3));
+            out += body.svg + leg("g-body", hip, knee, ankle, toe);
+            out += muscle(limb(body.at(6, -20), 3.4, body.at(6, -44), 4.4));
+            out += arm("g-body", s, e, h) + disc("g-bar-end", h, 5);
+            return { svg: out, pins: [[e, -28, 0], [mix(knee, ankle, 0.6), 14, 24], [body.at(-8, -50), -28, 6]], track: [ankle] };
+          }
+        },
+        {
+          name: "Plank Hold",
+          works: "Full core",
+          view: "Seen from the side",
+          box: [-14, -76, 214, 92],
+          a: { bend: 0, side: 1 }, b: { bend: 0, side: 1 },
+          hold: "Hold 45–60 seconds and keep breathing",
+          cues: ["Elbows directly under your shoulders, forearms flat.", "One straight line from ears to ankles.", "Squeeze your glutes and pull your belly button in."],
+          stills: [["Avoid: hips sagging", { bend: 4, side: 1 }], ["Avoid: hips too high", { bend: 16, side: -1 }]],
+          draw: function(q) {
+            var p = plankBody(pt(144, -37), q.bend, q.side), e = pt(p.s.x, -6), h = add(e, 31, 1);
+            var body = sideBody(p.s, p.hip);
+            var out = floor(-10, 196, 0);
+            out += arm("g-far", add(p.s, 2, -1), add(e, 5, -1), add(h, 5, -2));
+            out += leg("g-body", p.hip, p.knee, p.ankle, p.toe) + body.svg;
+            out += muscle(limb(body.at(6, -18), 3.4, body.at(6, -44), 4)) + muscle(limb(body.at(-6, -52), 4.4, body.at(-5, -58), 3.6));
+            out += arm("g-body", p.s, e, h);
+            out += line("g-guide g-over", pt(4, -13), pt(171, -41.5));
+            return { svg: out, pins: [[e, -20, -4], [p.knee, 0, -28], [body.at(-8, -52), 0, -26]], track: [] };
+          }
+        }
+      ];
+
+      function guidePose(g, t) {
+        var q = {};
+        for (var k in g.a) q[k] = g.a[k] + (g.b[k] - g.a[k]) * t;
+        return q;
+      }
+
+      function guideTrack(g) {
+        if (g.hold) return "";
+        var paths = [];
+        for (var i = 0; i <= 16; i++) {
+          g.draw(guidePose(g, i / 16)).track.forEach(function(p, n) {
+            paths[n] = (paths[n] ? paths[n] + "L" : "M") + n1(p.x) + " " + n1(p.y);
+          });
+        }
+        return paths.map(function(d) { return '<path class="g-track" d="' + d + '"/>'; }).join("");
+      }
+
+      function guidePins(pins) {
+        return pins.map(function(p, i) {
+          var c = add(p[0], p[1], p[2]);
+          return line("g-lead", p[0], c) + disc("g-pin", c, 8) + '<text class="g-num" x="' + n1(c.x) + '" y="' + n1(c.y + 3.9) + '">' + (i + 1) + "</text>";
+        }).join("");
+      }
+
+      /* Where a rep is at a given second */
+      function guideMoment(g, sec) {
+        var total = g.phases.reduce(function(sum, p) { return sum + p[1]; }, 0);
+        var left = sec % total;
+        for (var i = 0; i < g.phases.length; i++) {
+          var p = g.phases[i];
+          if (left < p[1] || i === g.phases.length - 1) {
+            var f = Math.min(1, left / p[1]);
+            return { label: p[0], t: p[2] + (p[3] - p[2]) * (0.5 - Math.cos(Math.PI * f) / 2) };
+          }
+          left -= p[1];
+        }
+      }
+
+      var guideReady = false;
+      var guideFrame = 0;
+
+      function buildGuide() {
+        guideReady = true;
+        var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var list = document.getElementById("guideList");
+        list.innerHTML = guide.map(function(g, i) {
+          var box = 'viewBox="' + g.box.join(" ") + '"';
+          return '<section class="guide-item">' +
+            '<h3 class="guide-title">' + g.name + "</h3>" +
+            '<p class="guide-works"><span class="g-key"></span>Works: ' + g.works + "</p>" +
+            '<div class="guide-stage">' +
+              '<div class="guide-bar"><strong class="guide-phase"></strong>' +
+                (g.hold ? "" : '<button type="button" class="guide-pause" data-i="' + i + '"></button>') + "</div>" +
+              "<svg " + box + ' role="img" aria-label="' + g.name + " demonstration. " + g.view + '."></svg>' +
+              '<p class="guide-view">' + g.view + "</p>" +
+            "</div>" +
+            '<ol class="guide-cues">' + g.cues.map(function(c) { return "<li>" + c + "</li>"; }).join("") + "</ol>" +
+            '<div class="guide-stills">' + g.stills.map(function(s) {
+              var bad = typeof s[1] === "object", words = s[0].split(": ");
+              return '<figure class="' + (bad ? "bad" : "") + '"><svg ' + box + ' aria-hidden="true">' + g.draw(bad ? s[1] : guidePose(g, s[1])).svg + "</svg>" +
+                "<figcaption><b>" + (bad ? "✕ " : "") + words[0] + "</b> " + words[1] + "</figcaption></figure>";
+            }).join("") + "</div>" +
+          "</section>";
+        }).join("");
+
+        var items = list.querySelectorAll(".guide-item");
+        guide.forEach(function(g, i) {
+          g.el = items[i];
+          g.svg = items[i].querySelector(".guide-stage svg");
+          g.phaseEl = items[i].querySelector(".guide-phase");
+          g.pauseEl = items[i].querySelector(".guide-pause");
+          g.path = guideTrack(g);
+          g.sec = 0;
+          g.paused = still;
+          drawGuide(g);
+          if (!g.pauseEl) return;
+          g.pauseEl.innerText = g.paused ? "Play" : "Pause";
+          g.pauseEl.setAttribute("aria-label", (g.paused ? "Play " : "Pause ") + g.name);
+          g.pauseEl.onclick = function() {
+            g.paused = !g.paused;
+            g.pauseEl.innerText = g.paused ? "Play" : "Pause";
+            g.pauseEl.setAttribute("aria-label", (g.paused ? "Play " : "Pause ") + g.name);
+          };
+        });
+      }
+
+      function drawGuide(g) {
+        var now = g.hold ? { label: g.hold, t: 0 } : guideMoment(g, g.sec);
+        var fig = g.draw(guidePose(g, now.t));
+        g.svg.innerHTML = g.path + fig.svg + guidePins(fig.pins);
+        if (g.phaseEl.innerText !== now.label) g.phaseEl.innerText = now.label;
+      }
+
+      function openGuide() {
+        document.getElementById("guideModal").style.display = "block";
+        document.body.style.overflow = "hidden";
+        if (!guideReady) buildGuide();
+        document.getElementById("closeGuideBtn").focus();
+        var last = 0;
+        cancelAnimationFrame(guideFrame);
+        guideFrame = requestAnimationFrame(function tick(ms) {
+          var step = last ? Math.min(0.1, (ms - last) / 1000) : 0;
+          last = ms;
+          guide.forEach(function(g) {
+            if (g.paused || g.hold) return;
+            /* Only the figures on screen move */
+            var r = g.svg.getBoundingClientRect();
+            if (r.bottom < 0 || r.top > window.innerHeight) return;
+            g.sec += step;
+            drawGuide(g);
+          });
+          guideFrame = requestAnimationFrame(tick);
+        });
+      }
+
+      function closeGuide() {
+        cancelAnimationFrame(guideFrame);
+        document.getElementById("guideModal").style.display = "none";
+        document.body.style.overflow = "";
+      }
+
       document.querySelectorAll(".timer-btns button[data-sec]").forEach(function(btn) {
         btn.addEventListener("click", function() {
           startTimer(Number(btn.dataset.sec));
@@ -1153,9 +1498,7 @@
         renderMainContent();
       });
 
-      document.getElementById("closeGuideBtn").addEventListener("click", function() {
-        document.getElementById("guideModal").style.display = "none";
-      });
+      document.getElementById("closeGuideBtn").addEventListener("click", closeGuide);
 
       // Phones keep the page open for days, so move to the new day when it's reopened
       document.addEventListener("visibilitychange", function() {
@@ -1168,7 +1511,7 @@
 
       document.addEventListener("keydown", function(e) {
         if (e.key !== "Escape") return;
-        document.getElementById("guideModal").style.display = "none";
+        closeGuide();
         document.getElementById("resetModal").style.display = "none";
       });
 
