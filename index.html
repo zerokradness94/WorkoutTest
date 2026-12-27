@@ -81,6 +81,7 @@
     .checklist-item input:checked + label { color: var(--ink-soft); }
     .ext-link { color: inherit; font-weight: 600; text-underline-offset: .2em; margin-left: .35rem; white-space: nowrap; }
 
+    .day-note { color: var(--ink-soft); margin-bottom: .75rem; }
     .exercise-block { padding: .9rem 0 1.1rem; border-top: 1px solid var(--line); }
     .exercise-block:first-of-type { border-top: 0; }
     .exercise-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; font-weight: 700; }
@@ -176,6 +177,7 @@
     .g-guide { stroke: var(--steel); stroke-width: 1.5; stroke-dasharray: 4 4; }
     .g-guide.g-over { stroke: var(--sheet); stroke-width: 2; }
     .g-track { fill: none; stroke: var(--hit); stroke-width: 2; stroke-dasharray: 1 5; stroke-linecap: round; }
+    .g-step { fill: var(--line); }
     .g-gear { fill: var(--steel); }
     .g-lb { fill: #15181e; font-size: 9.5px; font-weight: 800; text-anchor: middle; }
     .g-lead { stroke: var(--ink); stroke-width: 1.25; }
@@ -369,6 +371,21 @@
         }
       };
 
+      /* Monday is leg day from January 2027. Earlier months keep the old Monday so saved reps stay under the right moves. */
+      var dipMonday = workoutData.Mon;
+      var legMonday = {
+        name: "Leg day",
+        kind: "Workout 1",
+        type: "workout",
+        note: "First two weeks: do 2 sets and stop 2–3 reps early, so your legs are fresh for Tuesday's run.",
+        moves: [
+          { name: "Bulgarian Split Squats", target: "Aim for 8–12 per leg", max: 30 },
+          { name: "Banded Romanian Deadlifts", target: "Aim for 12–15 reps", max: 30 },
+          { name: "Single-Leg Glute Bridges", target: "Aim for 10–15 per leg", max: 30 },
+          { name: "Single-Leg Calf Raises", target: "Aim for 12–20 per leg", max: 30 }
+        ]
+      };
+
       var days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
       var jsDayMap = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 5: "Fri", 6: "Sat" };
 
@@ -476,6 +493,7 @@
         todayWeek = Math.ceil(dayOfMonth / 7);
         todayISO = getTodayISO();
         currentMonthKey = todayISO.slice(0, 7);
+        workoutData.Mon = currentMonthKey >= "2027-01" ? legMonday : dipMonday;
         weeksInMonth = Math.ceil(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() / 7);
 
         currentWeek = todayWeek;
@@ -999,7 +1017,7 @@
         "</div>";
 
         if (data.moves.length > 0) {
-          html += '<div class="card"><div class="card-title">Circuit, 3 sets each</div>';
+          html += '<div class="card"><div class="card-title">Circuit, 3 sets each</div>' + (data.note && currentMonthKey === "2027-01" ? '<p class="day-note">' + data.note + "</p>" : "");
           data.moves.forEach(function(move, mIdx) {
             html +=
               '<div class="exercise-block">' +
@@ -1351,6 +1369,102 @@
             out += arm("g-body", p.s, e, h);
             out += line("g-guide g-over", pt(4, -13), pt(171, -41.5));
             return { svg: out, pins: [[e, -20, -4], [p.knee, 0, -28], [body.at(-8, -52), 0, -26]], track: [] };
+          }
+        },
+        {
+          name: "Bulgarian Split Squats",
+          works: "Quads and glutes",
+          view: "Seen from the side. Do all reps, then switch legs.",
+          box: [-94, -192, 184, 202],
+          a: { x: 2, y: -96, tilt: 4, ax: 22, ay: -10 }, b: { x: -17, y: -56, tilt: 14, ax: 22, ay: -10 },
+          phases: [["Lower straight down", 2, 0, 1], ["Front thigh level", 0.5, 1, 1], ["Push through your front heel", 1.1, 1, 0], ["Stand tall", 0.4, 0, 0]],
+          cues: ["Rest the top of your back foot on a chair or bench.", "Lower until your front thigh is about level with the floor.", "Keep your front heel down and push through it to stand."],
+          stills: [["Start: stand tall", 0], ["Bottom: thigh level", 1], ["Avoid: front heel lifting", { x: 4, y: -62, tilt: 16, ax: 25, ay: -23 }]],
+          draw: function(q) {
+            var hip = pt(q.x, q.y), ankle = pt(q.ax, q.ay), toe = pt(37, -3), back = pt(-58, -50);
+            var knee = joint(hip, ankle, THIGH, SHIN, -1), rear = joint(hip, back, THIGH, SHIN, -1);
+            var s = reach(hip, 180 - q.tilt, TORSO), h = add(hip, 7, -9), e = joint(s, h, UA, FA, 1);
+            var out = floor(-90, 86, 0) + line("g-bar", pt(-88, -40), pt(-52, -40)) + line("g-bar g-thin", pt(-84, -38), pt(-84, -3)) + line("g-bar g-thin", pt(-56, -38), pt(-56, -3));
+            out += leg("g-far", hip, rear, back, add(back, -14, 3));
+            out += sideBody(s, hip).svg + leg("g-body", hip, knee, ankle, toe);
+            out += along(hip, knee, 0.3, 0.85, -3, 4.2, 3) + muscle(limb(add(hip, -5, 1), 5, add(hip, -4, 5), 4.6));
+            out += arm("g-body", s, e, h);
+            return { svg: out, pins: [[back, -10, -24], [mix(hip, knee, 0.7), 26, -22], [add(ankle, -3, 4), -24, -8]], track: [hip] };
+          }
+        },
+        {
+          name: "Banded Romanian Deadlifts",
+          works: "Hamstrings and glutes",
+          view: "Seen from the side",
+          box: [-92, -196, 184, 206],
+          a: { hx: -2, hy: -101, tilt: 1, x: 9, y: -91, round: 0 }, b: { hx: -26, hy: -92, tilt: 72, x: 13, y: -48, round: 0 },
+          phases: [["Push your hips back", 2, 0, 1], ["Feel the hamstring stretch", 0.7, 1, 1], ["Drive your hips forward", 1.1, 1, 0], ["Stand tall, squeeze glutes", 0.7, 0, 0]],
+          cues: ["Push your hips straight back, like closing a car door with your butt.", "Keep your back flat the whole way down.", "Stand on the middle of the band. Keep your hands close to your legs and your knees slightly bent."],
+          stills: [["Start: stand tall", 0], ["Bottom: hips back", 1], ["Avoid: rounding your back", { hx: -22, hy: -94, tilt: 72, x: 15, y: -50, round: 1 }], ["Avoid: squatting down", { hx: -26, hy: -62, tilt: 38, x: 20, y: -49, round: 0 }]],
+          draw: function(q) {
+            var hip = pt(q.hx, q.hy), ankle = pt(0, -13), toe = pt(15, -5), h = pt(q.x, q.y);
+            var knee = joint(hip, ankle, THIGH, SHIN, -1), s, back, svg;
+            if (q.round) {
+              var mid = reach(hip, 132, 28), up = reach(mid, 72, 26);
+              s = up; back = mid;
+              svg = part("g-body", [limb(hip, 10.5, mid, 10.5), limb(mid, 10.5, s, 10.5), limb(s, 6, reach(s, 50, 16), 5), limb(reach(s, 48, 25), 10.5, reach(s, 42, 23), 9)]);
+            } else {
+              s = reach(hip, 180 - q.tilt, TORSO);
+              var body = sideBody(s, hip);
+              svg = body.svg; back = body.at(-8, -26);
+            }
+            var e = joint(s, h, UA, FA, 1);
+            var out = floor(-86, 86, 0);
+            out += arm("g-far", add(s, 3, -1), add(e, 4, -1), add(h, 4, -1));
+            out += leg("g-far", add(hip, 2, 0), add(knee, 5, -1), add(ankle, 6, -1), add(toe, 6, -1));
+            out += svg + leg("g-body", hip, knee, ankle, toe);
+            out += muscle(limb(add(hip, -4, 1), 5.5, add(hip, -4, 4), 5)) + along(hip, knee, 0.32, 0.85, 3.2, 3.8, 2.6);
+            out += band(add(h, -1, 2), pt(4, -3)) + band(add(h, 2, 2), pt(10, -3));
+            out += arm("g-body", s, e, h);
+            return { svg: out, pins: [[add(hip, -9, 0), -24, 8], [back, -20, -20], [h, 27, 8]], track: [add(hip, -9, 0)] };
+          }
+        },
+        {
+          name: "Single-Leg Glute Bridges",
+          works: "Glutes and hamstrings",
+          view: "Seen from the side. Do all reps, then switch legs.",
+          box: [-100, -112, 200, 122],
+          a: { x: -3, y: -12 }, b: { x: -8.5, y: -33 },
+          phases: [["Push through your heel", 1.1, 0, 1], ["Squeeze your glutes", 1, 1, 1], ["Lower slowly", 1.8, 1, 0], ["Touch down lightly", 0.3, 0, 0]],
+          cues: ["Plant one foot close to your hips and push through that heel.", "Hold your other leg straight, thighs side by side.", "Lift until your shoulders, hips and knee make one straight line."],
+          stills: [["Start: hips down", 0], ["Top: straight line", 1], ["Avoid: arching your back", { x: -17, y: -49 }]],
+          draw: function(q) {
+            var s = pt(-55, -11), hip = pt(q.x, q.y), ankle = pt(33, -9), toe = pt(47, -3);
+            var knee = joint(hip, ankle, THIGH, SHIN, -1);
+            var far = add(mix(hip, knee, 1.93), 2, -1), h = pt(5, -5);
+            var out = floor(-96, 96, 0);
+            out += leg("g-far", hip, add(knee, 1, -1), far, add(far, 1, -13));
+            out += part("g-body", [limb(s, 6, pt(-68, -11), 5), limb(pt(-80, -13), 10.5, pt(-78, -14), 9), limb(s, 11, mix(s, hip, 0.55), 9), limb(mix(s, hip, 0.55), 9, hip, 10.5)]);
+            out += leg("g-body", hip, knee, ankle, toe);
+            out += muscle(limb(add(hip, 0, 5), 4.8, add(hip, 5, 5), 4.6)) + along(hip, knee, 0.35, 0.8, 3, 3.6, 2.6);
+            out += arm("g-body", add(s, 0, 3), pt(-25, -6), h);
+            return { svg: out, pins: [[ankle, 24, -14], [far, -22, -6], [mix(s, hip, 0.75), -12, -30]], track: [hip] };
+          }
+        },
+        {
+          name: "Single-Leg Calf Raises",
+          works: "Calves",
+          view: "Seen from the side, waist down. Do all reps, then switch legs.",
+          box: [-76, -146, 152, 154],
+          a: { x: 1, y: -20, hx: -4, hy: 8, leg: 89.6 }, b: { x: 9, y: -40, hx: -8, hy: 4, leg: 89.6 },
+          phases: [["Rise onto your toes", 1, 0, 1], ["Pause at the top", 0.8, 1, 1], ["Lower for 3 seconds", 3, 1, 0], ["Stretch at the bottom", 0.6, 0, 0]],
+          cues: ["Stand with the ball of your foot on a step. Touch a wall for balance.", "Rise as high as you can and pause.", "Keep your knee straight and lower your heel below the step."],
+          stills: [["Bottom: heel below step", 0], ["Top: up on toes", 1], ["Avoid: bending your knee", { x: 8, y: -30, hx: -6, hy: 6, leg: 78 }]],
+          draw: function(q) {
+            var ankle = pt(q.x, q.y), ball = pt(18, -20), toe = pt(25, -19), hip = add(ankle, 0, -q.leg);
+            var knee = joint(hip, ankle, THIGH, SHIN, -1), heel = add(ankle, q.hx, q.hy);
+            var lift = reach(hip, 14, THIGH), foot = reach(lift, -68, SHIN);
+            var out = floor(-72, 72, 0) + '<path class="g-step" d="M11 0V-15H56V0Z"/>' + line("g-guide", pt(-50, -15), pt(11, -15));
+            out += leg("g-far", hip, lift, foot, add(foot, -7, 12));
+            out += part("g-body", [limb(hip, 10.5, add(hip, 0, -30), 9)]);
+            out += part("g-body", [limb(hip, 10, knee, 6.4), limb(knee, 6.6, ankle, 4), limb(ankle, 4, heel, 3.6), limb(heel, 3.6, ball, 3.4), limb(ankle, 4, ball, 3.4), limb(ball, 3.4, toe, 2.8)]);
+            out += along(knee, ankle, 0.14, 0.58, 3, 4.2, 2.6);
+            return { svg: out, pins: [[ball, 28, -14], [heel, -26, -6], [knee, 26, -8]], track: [heel] };
           }
         }
       ];
