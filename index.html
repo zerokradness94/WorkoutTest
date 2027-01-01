@@ -99,6 +99,19 @@
     .set-box.filled label { color: var(--on-day); }
     .set-box option { background: var(--sheet); color: var(--ink); font-size: 1rem; }
 
+    .sets-grid.rounds { grid-template-columns: repeat(5, 1fr); }
+    .round { height: 3.5rem; border: 0; border-radius: .35rem; background: var(--sheet); font-size: 1.25rem; font-weight: 800; }
+    .round.filled { background: var(--day); color: var(--on-day); }
+    .block-start { margin-top: .7rem; }
+    .nudge { font-size: .9375rem; margin-top: .4rem; padding: .5rem .7rem; border-left: 4px solid var(--good); background: var(--sheet); }
+    .nudge:empty { display: none; }
+    .btn-climb { width: 100%; min-height: 2.9rem; margin-top: 1rem; background: none; border: 2px solid var(--ink); border-radius: .35rem; font-weight: 700; }
+    .btn-climb[aria-pressed="true"] { background: var(--ink); color: var(--floor); }
+    .climb-note { color: var(--ink-soft); font-size: .9375rem; margin-top: .4rem; }
+    .howto { margin-top: 1rem; }
+    .howto summary { cursor: pointer; font-weight: 700; padding: .6rem 0; }
+    .block-pic { display: block; width: 100%; max-height: 16rem; background: var(--sheet); border-radius: .35rem; padding: .5rem; }
+
     /* Progression */
     .form-group { margin-bottom: .85rem; }
     .form-group label { display: block; font-weight: 600; font-size: .9375rem; margin-bottom: .3rem; }
@@ -141,6 +154,7 @@
     .timer-btns { display: flex; gap: .35rem; }
     .timer-btns button { min-height: 2.75rem; padding: 0 .7rem; background: #fff; color: #15181e; border: 0; border-radius: .35rem; font-weight: 700; }
     .timer-btns .stop-btn { background: none; color: #fff; padding: 0 .35rem; }
+    .timer-bar.guided [data-sec] { display: none; }
     .timer-bar :focus-visible { outline-color: #fff; }
 
     /* Dialogs */
@@ -184,6 +198,12 @@
     .g-guide { stroke: var(--steel); stroke-width: 1.5; stroke-dasharray: 4 4; }
     .g-guide.g-over { stroke: var(--sheet); stroke-width: 2; }
     .g-track { fill: none; stroke: var(--hit); stroke-width: 2; stroke-dasharray: 1 5; stroke-linecap: round; }
+    .g-block { fill: #14a9a4; }
+    .g-hole { fill: #0b5f5c; }
+    .g-tip { fill: var(--fig); stroke: var(--sheet); stroke-width: 2; }
+    .g-up { fill: none; stroke: var(--sheet); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .g-cord { fill: none; stroke: #e8651a; stroke-width: 4; stroke-linecap: round; }
+    .g-name { fill: var(--ink); font-size: 12px; font-weight: 700; text-anchor: middle; }
     .g-step { fill: var(--line); }
     .g-gear { fill: var(--steel); }
     .g-lb { fill: #15181e; font-size: 9.5px; font-weight: 800; text-anchor: middle; }
@@ -221,7 +241,7 @@
   <div class="timer-bar">
     <div class="timer-fill" id="timerFill"></div>
     <div class="timer-row">
-      <div class="timer-info">Rest <span id="timerDisplay">0:00</span></div>
+      <div class="timer-info"><span id="timerLabel">Rest</span> <span id="timerDisplay">0:00</span></div>
       <div class="timer-btns">
         <button type="button" data-sec="60">60s</button>
         <button type="button" data-sec="90">90s</button>
@@ -309,6 +329,40 @@
         });
       }
 
+      /* The plan before Jan 1, 2027. Earlier dates still show it, so old sets stay where they were logged. */
+      var PLAN_START = "2027-01-01";
+      var oldMoves = {
+        Wed: [["Chin-Ups (Banded)", "Aim for 5–8 reps"], ["Deficit Push-Ups", "Aim for 8–15 reps"], ["DB Rear Delt Flyes (8 lb)", "Aim for 15–25 reps"], ["Plank Hold", "Aim for 45–60 secs", 90, 5]],
+        Thu: [["Dip Bar Rows", "Aim for 6–12 smooth reps"], ["Dips (Banded)", "Aim for 5–8 smooth reps"], ["DB Lateral Raises (8 lb)", "Aim for 15–20 slow reps"], ["Hanging Leg Raises", "Aim for 8–10 smooth reps"]],
+        Sat: [["Deficit Push-Ups", "Aim for 8–15 reps"], ["Pull-Ups (Banded)", "Aim for 5–8 reps"], ["DB Rear Delt Flyes (8 lb)", "Aim for 15–25 reps"], ["Hanging Leg Raises", "Aim for 8–12 reps"]],
+        Sun: [["Dips (Banded)", "Aim for 5–8 reps"], ["Chin-Ups (Banded)", "Aim for 5–8 reps"], ["DB Lateral Raises (8 lb)", "Aim for 15–25 reps"], ["Plank Hold", "Aim for 45–60 secs", 90, 5]]
+      };
+      Object.keys(oldMoves).forEach(function(day) {
+        oldMoves[day] = oldMoves[day].map(function(m) { return { name: m[0], target: m[1], max: m[2] || 30, step: m[3] || 1 }; });
+      });
+
+      /* top: hit this on every set and the page suggests "next".
+         grip: finger or grip work, taken off on climbing days and the day after.
+         part: "fingers" and "finisher" get their own section. was: same move at the old weight. */
+      var M = {
+        block: { name: "Climbing Block", part: "fingers", grip: true, sets: 5 },
+        chin: { name: "Chin-Ups (Banded)", target: "Aim for 5–8 reps", max: 30, top: 8, next: "use a thinner band. After that, no band, then a light backpack." },
+        pull: { name: "Pull-Ups (Banded)", target: "Aim for 5–8 reps", max: 30, top: 8, next: "use a thinner band. After that, no band, then a light backpack." },
+        hold: { name: "Pull-Ups, 3-Sec Top Hold (Banded)", target: "Aim for 3–6 reps", max: 30, top: 6, next: "use a thinner band, or hold for 5 seconds at the top." },
+        push: { name: "Deficit Push-Ups", target: "Aim for 8–15 reps", max: 30, top: 15, next: "run a band across your upper back, ends under your hands." },
+        row: { name: "Dip Bar Rows", target: "Aim for 6–12 smooth reps", max: 30, top: 12, next: "walk your feet further out. After that, wear a light backpack on your front." },
+        dip: { name: "Dips (Banded)", target: "Aim for 5–8 smooth reps", max: 30, top: 8, next: "use a thinner band, then no band." },
+        side: { name: "DB Lateral Raises (10 lb)", was: "DB Lateral Raises (8 lb)", wasAt: "8 lb", target: "Aim for 12–20 slow reps", max: 30, top: 20, next: "pause for 2 seconds at shoulder height on every rep." },
+        rear: { name: "DB Rear Delt Flyes (10 lb)", was: "DB Rear Delt Flyes (8 lb)", wasAt: "8 lb", target: "Aim for 12–20 reps", max: 30, top: 20, next: "pause for 2 seconds at the top of every rep." },
+        legs: { name: "Hanging Leg Raises", target: "Aim for 8–12 smooth reps", max: 30, top: 12, next: "straighten your legs more, or take 4 seconds to lower them." },
+        legsPad: { name: "Hanging Leg Raises", target: "8–12 reps, on the tower's arm pads to rest your grip", max: 30, top: 12, next: "straighten your legs more, or take 4 seconds to lower them." },
+        lsit: { name: "Tucked L-Sit", target: "Hold 10–20 secs, dip bar or tower handles", max: 60, top: 20, next: "straighten one leg, and switch legs halfway." },
+        plank: { name: "Plank Hold", target: "Aim for 45–60 secs", max: 90, step: 5, top: 60, next: "lift one foot off the floor, and switch halfway." },
+        curl: { name: "Band Curls", target: "2 sets of 12–20 reps", max: 30, sets: 2, top: 20, next: "use a thicker band, or stand wider on this one." },
+        grip: { name: "Hand Grippers", part: "finisher", grip: true, target: "12–20 slow squeezes per hand", max: 30, sets: 2, top: 20, next: "turn the dial up a notch." },
+        wrist: { name: "Reverse Wrist Curls", part: "finisher", grip: true, target: "15–20 reps per arm", max: 30, sets: 2, top: 20, next: "go a little heavier, up to your 10 lb dumbbell." }
+      };
+
       var workoutData = {
         Mon: {
           name: "Leg day",
@@ -317,68 +371,18 @@
           note: "First two weeks: do 2 sets and stop 2–3 reps early, so your legs are fresh for Tuesday's run.",
           noteUntil: "2027-01-10",
           moves: [
-            { name: "Bulgarian Split Squats", target: "Aim for 8–12 per leg", max: 30 },
-            { name: "Banded Romanian Deadlifts", target: "Aim for 12–15 reps", max: 30 },
-            { name: "Single-Leg Glute Bridges", target: "Aim for 10–15 per leg", max: 30 },
-            { name: "Single-Leg Calf Raises", target: "Aim for 12–20 per leg", max: 30 }
+            { name: "Bulgarian Split Squats", target: "Aim for 8–12 per leg", max: 30, top: 12, next: "hold a 10 lb dumbbell in each hand." },
+            { name: "Banded Romanian Deadlifts", target: "Aim for 12–15 reps", max: 30, top: 15, next: "use a thicker band." },
+            { name: "Single-Leg Glute Bridges", target: "Aim for 10–15 per leg", max: 30, top: 15, next: "rest a 10 lb dumbbell on your hip and pause at the top." },
+            { name: "Single-Leg Calf Raises", target: "Aim for 12–20 per leg", max: 30, top: 20, next: "hold a 10 lb dumbbell in one hand." }
           ]
         },
-        Tue: {
-          name: "Run 1",
-          kind: "Couch to 5K",
-          type: "c25k",
-          moves: []
-        },
-        Wed: {
-          name: "Push-up focus",
-          kind: "Workout 2",
-          type: "workout",
-          moves: [
-            { name: "Chin-Ups (Banded)", target: "Aim for 5–8 reps", max: 30 },
-            { name: "Deficit Push-Ups", target: "Aim for 8–15 reps", max: 30 },
-            { name: "DB Rear Delt Flyes (8 lb)", target: "Aim for 15–25 reps", max: 30 },
-            { name: "Plank Hold", target: "Aim for 45–60 secs", max: 90, step: 5 }
-          ]
-        },
-        Thu: {
-          name: "Rows and dips",
-          kind: "Workout 3",
-          type: "workout",
-          moves: [
-            { name: "Dip Bar Rows", target: "Aim for 6–12 smooth reps", max: 30 },
-            { name: "Dips (Banded)", target: "Aim for 5–8 smooth reps", max: 30 },
-            { name: "DB Lateral Raises (8 lb)", target: "Aim for 15–20 slow reps", max: 30 },
-            { name: "Hanging Leg Raises", target: "Aim for 8–10 smooth reps", max: 30 }
-          ]
-        },
-        Fri: {
-          name: "Run 2",
-          kind: "Couch to 5K",
-          type: "c25k",
-          moves: []
-        },
-        Sat: {
-          name: "Weekend push and pull",
-          kind: "Workout 4",
-          type: "workout",
-          moves: [
-            { name: "Deficit Push-Ups", target: "Aim for 8–15 reps", max: 30 },
-            { name: "Pull-Ups (Banded)", target: "Aim for 5–8 reps", max: 30 },
-            { name: "DB Rear Delt Flyes (8 lb)", target: "Aim for 15–25 reps", max: 30 },
-            { name: "Hanging Leg Raises", target: "Aim for 8–12 reps", max: 30 }
-          ]
-        },
-        Sun: {
-          name: "Run 3 and circuit",
-          kind: "Couch to 5K and Workout 5",
-          type: "c25k",
-          moves: [
-            { name: "Dips (Banded)", target: "Aim for 5–8 reps", max: 30 },
-            { name: "Chin-Ups (Banded)", target: "Aim for 5–8 reps", max: 30 },
-            { name: "DB Lateral Raises (8 lb)", target: "Aim for 15–25 reps", max: 30 },
-            { name: "Plank Hold", target: "Aim for 45–60 secs", max: 90, step: 5 }
-          ]
-        }
+        Tue: { name: "Run 1", kind: "Couch to 5K", type: "c25k", moves: [] },
+        Wed: { name: "Fingers and push-ups", oldName: "Push-up focus", kind: "Workout 2", type: "workout", pairs: true, moves: [M.block, M.chin, M.push, M.rear, M.lsit] },
+        Thu: { name: "Rows and dips", kind: "Workout 3", type: "workout", pairs: true, moves: [M.row, M.dip, M.side, M.legs, M.grip, M.wrist] },
+        Fri: { name: "Run 2", kind: "Couch to 5K", type: "c25k", moves: [] },
+        Sat: { name: "Fingers, push and pull", oldName: "Weekend push and pull", kind: "Workout 4", type: "workout", pairs: true, moves: [M.block, M.push, M.pull, M.rear, M.legsPad, M.curl] },
+        Sun: { name: "Run 3 and circuit", kind: "Couch to 5K and Workout 5", type: "c25k", pairs: true, moves: [M.dip, M.hold, M.side, M.plank, M.grip, M.wrist] }
       };
 
       var days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -430,6 +434,7 @@
       var timerTotal = 0;
 
       function startTimer(seconds) {
+        endBlockSession();
         initAudio();
         clearInterval(timerInterval);
         timeLeft = seconds;
@@ -464,7 +469,76 @@
         document.getElementById("timerDisplay").innerText = mins + ":" + (secs < 10 ? "0" : "") + secs;
       }
 
+      /* Guided block session: left hand, switch, right hand, rest. Each finished round fills itself in. */
+      var BLOCK_HOLD = 10;
+      var blockRunning = false;
+      var wakeLock = null;
+
+      function startBlockSession(keys) {
+        initAudio();
+        clearInterval(timerInterval);
+        endBlockSession();
+        blockRunning = true;
+        document.querySelector(".timer-bar").classList.add("guided");
+        try {
+          navigator.wakeLock.request("screen").then(function(lock) {
+            if (blockRunning) wakeLock = lock; else lock.release();
+          }, function() {});
+        } catch (e) {}
+
+        var first = keys.findIndex(function(k) { return getStorage(k, "0") === "0"; });
+        if (first < 0) first = 0;
+        var stages = [{ label: "Get ready: left", sec: 8 }];
+        for (var n = first; n < keys.length; n++) {
+          stages.push({ label: "Pull left " + (n + 1) + "/" + keys.length, sec: BLOCK_HOLD, pull: true });
+          stages.push({ label: "Switch hands", sec: 10 });
+          stages.push({ label: "Pull right " + (n + 1) + "/" + keys.length, sec: BLOCK_HOLD, pull: true, key: keys[n] });
+          if (n < keys.length - 1) stages.push({ label: "Rest", sec: 30 });
+        }
+
+        var at = 0;
+        function begin(start) {
+          timerTotal = stages[at].sec;
+          timerEndsAt = start + timerTotal * 1000;
+          timeLeft = timerTotal;
+          document.getElementById("timerLabel").innerText = stages[at].label;
+          updateTimerDisplay();
+          playBeep(stages[at].pull ? 1100 : 660, stages[at].pull ? 0.4 : 0.2, 0);
+        }
+        begin(Date.now());
+        timerInterval = setInterval(function() {
+          timeLeft = Math.ceil((timerEndsAt - Date.now()) / 1000);
+          if (timeLeft > 0) {
+            updateTimerDisplay();
+            return;
+          }
+          if (stages[at].key) {
+            setStorage(stages[at].key, BLOCK_HOLD);
+            renderDayNav();
+            if (currentTab !== "log") renderMainContent();
+          }
+          at++;
+          if (at < stages.length) {
+            begin(Date.now());
+            return;
+          }
+          stopTimer();
+          document.getElementById("timerDisplay").innerText = "Done!";
+          playBeep(880, 0.15, 0);
+          playBeep(1200, 0.4, 200);
+        }, 200);
+      }
+
+      function endBlockSession() {
+        blockRunning = false;
+        document.querySelector(".timer-bar").classList.remove("guided");
+        document.getElementById("timerLabel").innerText = "Rest";
+        if (wakeLock) wakeLock.release();
+        wakeLock = null;
+      }
+
       function stopTimer() {
+        endBlockSession();
         clearInterval(timerInterval);
         document.getElementById("timerDisplay").innerText = "0:00";
         setTimerFill(0);
@@ -498,6 +572,28 @@
       /* Sets are saved under the exercise name, so changing a workout never mixes up old reps */
       function setSuffix(move, setNum) {
         return move.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "_s" + setNum;
+      }
+
+      function dayMoves(day) {
+        return dateOf(day) < PLAN_START && oldMoves[day] ? oldMoves[day] : workoutData[day].moves;
+      }
+
+      function dayName(day) {
+        var data = workoutData[day];
+        return dateOf(day) < PLAN_START && data.oldName ? data.oldName : data.name;
+      }
+
+      /* "today" or "yesterday" when a climb means fingers should rest, otherwise "" */
+      function climbRest(day) {
+        if (getStorage(dayKey(day, "climbed"), "false") === "true") return "today";
+        var before = toISO(addDays(weekStart, days.indexOf(day) - 1));
+        return getStorage("workout_" + before + "_climbed", "false") === "true" ? "yesterday" : "";
+      }
+
+      /* Moves for the day, without finger and grip work when those should rest */
+      function activeMoves(day) {
+        var rest = climbRest(day);
+        return dayMoves(day).filter(function(m) { return !(rest && m.grip); });
       }
 
       function autoDetectDate() {
@@ -577,12 +673,16 @@
         var data = workoutData[day];
         var keys = [data.type === "c25k" ? "c25k" : "jacks", "posture", "inversion", "massage"];
         var done = keys.filter(function(k) { return getStorage(dayKey(day, k), "false") === "true"; }).length;
-        data.moves.forEach(function(move) {
-          for (var n = 1; n <= 3; n++) {
+        var total = keys.length;
+        activeMoves(day).forEach(function(move) {
+          if (move.part === "finisher") return; // optional, so it never holds a day back
+          var sets = move.sets || 3;
+          total += sets;
+          for (var n = 1; n <= sets; n++) {
             if (getStorage(dayKey(day, setSuffix(move, n)), "0") !== "0") done++;
           }
         });
-        return { done: done, total: keys.length + data.moves.length * 3 };
+        return { done: done, total: total };
       }
 
       function renderHero() {
@@ -597,7 +697,7 @@
         var data = workoutData[currentDay];
         var progress = getDayProgress(currentDay);
         document.body.className = "c-" + currentDay;
-        title.innerText = data.name;
+        title.innerText = dayName(currentDay);
         sub.innerText = data.kind + ", " + (progress.done === progress.total ? "all done" : progress.done + " of " + progress.total + " done");
       }
 
@@ -617,7 +717,7 @@
           btn.className = "plate c-" + day + (day === currentDay ? " active" : "") + (isToday ? " today-marker" : "");
           btn.dataset.day = day;
           btn.style.setProperty("--done", 100 * progress.done / progress.total);
-          btn.setAttribute("aria-label", date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + ", " + workoutData[day].name + ", " + progress.done + " of " + progress.total + " done" + (isToday ? ", today" : ""));
+          btn.setAttribute("aria-label", date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + ", " + dayName(day) + ", " + progress.done + " of " + progress.total + " done" + (isToday ? ", today" : ""));
           if (day === currentDay) btn.setAttribute("aria-current", "date");
           btn.innerHTML = "<span>" + day + "<b>" + date.getDate() + "</b></span>";
           btn.onclick = function() {
@@ -630,13 +730,13 @@
         });
       }
 
-      /* Reps from the most recent earlier day with this move, such as "8, 7, 6" */
-      function lastTime(move) {
+      /* Sets from the most recent earlier day with this move */
+      function lastSession(name) {
         var before = dateOf(currentDay), found = {}, latest = "";
-        var ending = setSuffix(move, "");
+        var ending = setSuffix({ name: name }, "");
         try {
           Object.keys(window.localStorage).forEach(function(key) {
-            var m = /^workout_(\d{4}-\d{2}-\d{2})_(.+_s)([1-3])$/.exec(key);
+            var m = /^workout_(\d{4}-\d{2}-\d{2})_(.+_s)([1-9])$/.exec(key);
             if (!m || m[2] !== ending || m[1] >= before) return;
             var reps = window.localStorage.getItem(key);
             if (!reps || reps === "0") return;
@@ -644,11 +744,38 @@
             if (m[1] > latest) latest = m[1];
           });
         } catch (e) {}
-        if (!latest) return "";
-        var d = latest.split("-");
+        if (!latest) return null;
+        return { date: latest, reps: found[latest].sort().map(function(r) { return r[1]; }) };
+      }
+
+      /* Such as "Last time: 8, 7, 6 (Dec 23)" */
+      function lastTime(move) {
+        var last = lastSession(move.name), at = "";
+        if (!last && move.was) {
+          last = lastSession(move.was);
+          at = " at " + move.wasAt;
+        }
+        if (!last) return "";
+        var d = last.date.split("-");
         var when = new Date(d[0], d[1] - 1, d[2]).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-        var reps = found[latest].sort().map(function(r) { return r[1]; }).join(", ");
-        return '<p class="last-time">Last time: <b>' + escapeHtml(reps) + "</b> (" + when + ")</p>";
+        return '<p class="last-time">Last time: <b>' + escapeHtml(last.reps.join(", ")) + "</b>" + at + " (" + when + ")</p>";
+      }
+
+      /* Shown once every set reaches the top of the range */
+      function nudge(move) {
+        if (!move.top) return "";
+        var sets = move.sets || 3, today = [];
+        for (var n = 1; n <= sets; n++) {
+          var v = getStorage(getKey(setSuffix(move, n)), "0");
+          if (v !== "0") today.push(v);
+        }
+        function hit(reps) {
+          return reps.length >= sets && reps.every(function(x) { return Number(x) >= move.top; });
+        }
+        if (hit(today)) return "<b>Every set hit " + move.top + ".</b> Next time, " + move.next;
+        if (today.length >= sets) return "";
+        var last = lastSession(move.name);
+        return last && hit(last.reps) ? "<b>Ready to progress:</b> " + move.next : "";
       }
 
       function getKey(suffix) {
@@ -1084,6 +1211,80 @@
         });
       }
 
+      function moveBlock(move) {
+        var html =
+          '<div class="exercise-block">' +
+            '<div class="exercise-header">' +
+              "<span>" + move.name + "</span>" +
+              '<span class="target-hint">' + move.target + "</span>" +
+            "</div>" +
+            lastTime(move) +
+            '<p class="nudge" aria-live="polite">' + nudge(move) + "</p>" +
+            '<div class="sets-grid">';
+        for (var setNum = 1; setNum <= (move.sets || 3); setNum++) {
+          var setKey = getKey(setSuffix(move, setNum));
+          var val = getStorage(setKey, "0");
+          var step = move.step || 1;
+          var optionsHtml = '<option value="0"' + (val === "0" ? " selected" : "") + ">–</option>";
+          for (var i = step; i <= (move.max || 30); i += step) {
+            optionsHtml += '<option value="' + i + '"' + (String(val) === String(i) ? " selected" : "") + ">" + i + "</option>";
+          }
+          html +=
+            '<div class="set-box' + (val !== "0" ? " filled" : "") + '">' +
+              '<label for="' + setKey + '">Set ' + setNum + "</label>" +
+              '<select id="' + setKey + '" data-key="' + setKey + '" data-move="' + move.name + '">' + optionsHtml + "</select>" +
+            "</div>";
+        }
+        return html + "</div></div>";
+      }
+
+      /* Front view of the block, flipped so the cord hangs down, with a fingertip under each step */
+      function blockPicture() {
+        var tips = [["Index", 118, 74], ["Middle", 160, 88], ["Ring", 202, 74], ["Pinky", 244, 60]];
+        return '<svg class="block-pic" viewBox="0 0 320 190" role="img" aria-label="The block turned so the cord hangs down. Middle finger under the centre step, index and ring beside it, pinky on the outer step.">' +
+          '<path class="g-cord" d="M44 106V150L160 184L276 150V106"/>' +
+          '<rect class="g-block" x="28" y="14" width="264" height="100" rx="10"/>' +
+          '<path class="g-hole" d="M54 46H97V60H139V74H181V60H223V46H266V86L250 104H70L54 86Z"/>' +
+          tips.map(function(t) {
+            return '<rect class="g-tip" x="' + (t[1] - 15) + '" y="' + (t[2] - 13) + '" width="30" height="24" rx="11"/>' +
+              '<path class="g-up" d="M' + t[1] + " " + (t[2] + 6) + "v-11m-4.5 4.5l4.5-4.5l4.5 4.5" + '"/>' +
+              '<path class="g-lead" d="M' + t[1] + " " + (t[2] + 11) + "V" + 128 + '"/>' +
+              '<text class="g-name" x="' + t[1] + '" y="141">' + t[0] + "</text>";
+          }).join("") +
+        "</svg>";
+      }
+
+      function blockCard(move) {
+        var html = '<div class="card"><div class="card-title">Fingers first, about 5 minutes</div>' +
+          '<div class="exercise-block"><div class="exercise-header"><span>Climbing Block</span>' +
+          '<span class="target-hint">5 × 10 secs per hand, your edge</span></div>' +
+          '<p class="last-time">Pull at about 6–7 out of 10. It should never hurt.</p>' +
+          '<button type="button" class="btn-primary block-start" id="blockStartBtn">Start guided timer</button>' +
+          '<div class="sets-grid rounds">';
+        for (var n = 1; n <= move.sets; n++) {
+          var key = getKey(setSuffix(move, n)), on = getStorage(key, "0") !== "0";
+          html += '<button type="button" class="round' + (on ? " filled" : "") + '" data-key="' + key + '" aria-pressed="' + on + '" aria-label="Round ' + n + ' done">' + (on ? "✓" : n) + "</button>";
+        }
+        return html + "</div>" +
+          '<details class="howto"' + (howtoOpen ? " open" : "") + "><summary>How to use the block</summary>" +
+            blockPicture() +
+            '<ol class="guide-cues">' +
+              "<li><b>Warm up.</b> Do your jumping jacks, then 2 easy pulls per hand at about 3 out of 10.</li>" +
+              "<li><b>Set it up.</b> Leave the loose insert out. Turn the block so the cord hangs down. Thread a loop band through the cord and stand on both ends, feet flat on the band.</li>" +
+              "<li><b>Place your fingers.</b> Hook four fingertips under the steps: middle finger on the centre step, index and ring beside it, pinky on the outer step. The other outer step stays empty.</li>" +
+              "<li><b>Half crimp.</b> Bend your middle knuckles to about 90°. Keep your thumb off.</li>" +
+              "<li><b>Pull with your legs.</b> Start with soft knees and a straight arm. Stand up slowly over 2 seconds until the band is tight, then hold for 10 seconds.</li>" +
+              "<li><b>Let it down slowly,</b> then switch hands. Never jerk or bounce.</li>" +
+            "</ol>" +
+            '<p class="day-note"><b>Make it harder:</b> when all 5 rounds feel easy for two weeks, stand wider or use a thicker band. Save the insert for later, since it makes the edge smaller.</p>' +
+            '<p class="day-note"><b>On your power tower:</b> use the band under your feet as the main way. Don\'t tie the block to the tower\'s base, since pulling up on it could shift the tower. Later, if the seller confirms the cord is rated for it, you can loop it over the middle of the pull-up bar with the cord on top, and press down on the steps with both feet on the floor taking most of your weight.</p>' +
+            '<p class="day-note"><b>Stay safe:</b> stop if a finger hurts. Check the band and cord for nicks first, and keep your face out of line with the band. Don\'t hang your full bodyweight from it.</p>' +
+            '<button type="button" class="btn-outline" id="blockGuideBtn">Watch it in the form guide</button>' +
+          "</details></div></div>";
+      }
+
+      var howtoOpen = getStorage("workout_howto", "open") === "open";
+
       function renderMainContent() {
         if (currentTab === "log") {
           renderProgressionTab();
@@ -1139,42 +1340,34 @@
           '<div class="checklist-item">' +
             '<input type="checkbox" id="massageCheck" data-key="' + massageKey + '"' + (isMassageChecked ? " checked" : "") + ">" +
             '<label for="massageCheck">Massage chair, 15 minutes</label>' +
-          "</div>" +
-        "</div>";
+          "</div>";
 
-        if (data.moves.length > 0) {
-          html += '<div class="card"><div class="card-title">Circuit, 3 sets each</div>' + (data.note && dateOf(currentDay) <= data.noteUntil ? '<p class="day-note">' + data.note + "</p>" : "");
-          data.moves.forEach(function(move) {
-            html +=
-              '<div class="exercise-block">' +
-                '<div class="exercise-header">' +
-                  "<span>" + move.name + "</span>" +
-                  '<span class="target-hint">' + move.target + "</span>" +
-                "</div>" +
-                lastTime(move) +
-                '<div class="sets-grid">';
+        var moves = activeMoves(currentDay), rest = climbRest(currentDay);
+        var climbed = rest === "today";
+        if (dateOf(currentDay) >= PLAN_START) {
+          html +=
+            '<button type="button" class="btn-climb" id="climbBtn" aria-pressed="' + climbed + '">' + (climbed ? "✓ Climbed this day" : "I climbed today") + "</button>" +
+            '<p class="climb-note">' + (climbed ? "Finger and grip work is off for this day and the next. Tap again to undo." :
+              rest ? "You climbed the day before, so finger and grip work is off." :
+              "Takes finger and grip work off for this day and the next.") + "</p>";
+        }
+        html += "</div>";
 
-            for (var setNum = 1; setNum <= 3; setNum++) {
-              var setKey = getKey(setSuffix(move, setNum));
-              var val = getStorage(setKey, "0");
+        if (moves.some(function(m) { return m.part === "fingers"; })) html += blockCard(M.block);
 
-              var max = move.max || 30;
-              var step = move.step || 1;
+        var circuit = moves.filter(function(m) { return !m.part; });
+        var finisher = moves.filter(function(m) { return m.part === "finisher"; });
 
-              var optionsHtml = '<option value="0"' + (val === "0" ? " selected" : "") + ">–</option>";
-              for (var i = step; i <= max; i += step) {
-                optionsHtml += '<option value="' + i + '"' + (String(val) === String(i) ? " selected" : "") + ">" + i + "</option>";
-              }
-
-              html +=
-                '<div class="set-box' + (val !== "0" ? " filled" : "") + '">' +
-                  '<label for="' + setKey + '">Set ' + setNum + "</label>" +
-                  '<select id="' + setKey + '" data-key="' + setKey + '">' + optionsHtml + "</select>" +
-                "</div>";
-            }
-            html += "</div></div>";
-          });
-          html += "</div>";
+        if (circuit.length > 0) {
+          html += '<div class="card"><div class="card-title">Circuit, 3 sets each</div>' +
+            (data.note && dateOf(currentDay) <= data.noteUntil ? '<p class="day-note">' + data.note + "</p>" : "") +
+            (data.pairs && dateOf(currentDay) >= PLAN_START ? '<p class="day-note">To save time, alternate the first two moves, then the next two.</p>' : "") +
+            circuit.map(moveBlock).join("") + "</div>";
+        }
+        if (finisher.length > 0) {
+          html += '<div class="card"><div class="card-title">Forearm finisher, optional</div>' +
+            '<p class="day-note">About 5 minutes. Skip it if you plan to climb tomorrow, or your fingers or elbows feel sore.</p>' +
+            finisher.map(moveBlock).join("") + "</div>";
         }
 
         container.innerHTML = html;
@@ -1190,9 +1383,43 @@
           sel.addEventListener("change", function() {
             setStorage(this.dataset.key, this.value);
             this.parentNode.classList.toggle("filled", this.value !== "0");
+            var name = this.dataset.move;
+            var move = activeMoves(currentDay).filter(function(m) { return m.name === name; })[0];
+            this.closest(".exercise-block").querySelector(".nudge").innerHTML = nudge(move);
             renderDayNav();
           });
         });
+
+        var climbBtn = document.getElementById("climbBtn");
+        if (climbBtn) {
+          climbBtn.onclick = function() {
+            if (blockRunning) stopTimer();
+            setStorage(getKey("climbed"), getStorage(getKey("climbed"), "false") !== "true");
+            renderDayNav();
+            renderMainContent();
+            document.getElementById("climbBtn").focus();
+          };
+        }
+
+        var startBtn = document.getElementById("blockStartBtn");
+        if (startBtn) {
+          var rounds = container.querySelectorAll(".round");
+          startBtn.onclick = function() {
+            startBlockSession(Array.prototype.map.call(rounds, function(b) { return b.dataset.key; }));
+          };
+          rounds.forEach(function(btn) {
+            btn.onclick = function() {
+              var on = getStorage(this.dataset.key, "0") === "0";
+              setStorage(this.dataset.key, on ? BLOCK_HOLD : 0);
+              this.classList.toggle("filled", on);
+              this.setAttribute("aria-pressed", on);
+              this.innerText = on ? "✓" : Array.prototype.indexOf.call(rounds, this) + 1;
+              renderDayNav();
+            };
+          });
+          container.querySelector(".howto").addEventListener("toggle", function() { howtoOpen = this.open; setStorage("workout_howto", this.open ? "open" : "closed"); });
+          document.getElementById("blockGuideBtn").onclick = function() { openGuide("Climbing Block"); };
+        }
       }
 
       /* ---------- Form guide ----------
@@ -1284,7 +1511,7 @@
       }
       function dumbbell(p) {
         return disc("g-edge", p, 8.5) + disc("g-gear", p, 8.5) +
-          '<text class="g-lb" x="' + n1(p.x) + '" y="' + n1(p.y + 3.4) + '">8</text>';
+          '<text class="g-lb" x="' + n1(p.x) + '" y="' + n1(p.y + 3.4) + '">10</text>';
       }
       function band(a, b) { return line("g-band", a, b); }
       function floor(x1, x2, y) { return line("g-floor", pt(x1, y), pt(x2, y)); }
@@ -1298,6 +1525,36 @@
       }
 
       var guide = [
+        {
+          name: "Climbing Block",
+          works: "Finger strength for small holds",
+          view: "Side view, then a close-up of the fingers",
+          box: [-62, -192, 262, 202],
+          a: { bend: 1, lean: 0, arm: 0 }, b: { bend: 0, lean: 0, arm: 0 },
+          phases: [["Hook your fingertips", 1, 0, 0], ["Stand up slowly", 2, 0, 1], ["Hold for 10 seconds", 4, 1, 1], ["Let it down slowly", 1.5, 1, 0]],
+          cues: ["Hook your fingertips under the steps, middle knuckles at about 90° and thumb off.", "Keep your arm straight and stand up with your legs to tighten the band.", "Stand tall, shoulder down, and hold steady. Stop if a finger hurts."],
+          stills: [["Start: knees soft", 0], ["Hold: standing tall", 1], ["Avoid: bent arm, rounded back", { bend: 0.35, lean: 30, arm: 1 }]],
+          draw: function(q) {
+            var ankle = pt(-8, -13), toe = pt(8, -4), hip = pt(-8 - 12 * q.bend - q.lean * 0.5, -102 + 13 * q.bend);
+            var knee = joint(hip, ankle, THIGH, SHIN, -1), s = reach(hip, 180 - 8 * q.bend - q.lean, TORSO), body = sideBody(s, hip);
+            var h = q.arm ? add(s, 21, 45) : pt(s.x + 15, s.y + 61), e = joint(s, h, UA, FA, 1);
+            var out = floor(-56, 76, 0);
+            out += leg("g-far", add(hip, 3, 0), add(knee, 5, -1), add(ankle, 7, -1), add(toe, 7, -1));
+            out += leg("g-body", hip, knee, ankle, toe) + body.svg;
+            out += line("g-cord", add(h, 1, 8), add(h, 1, 20)) + band(add(h, 0, 20), pt(-2, -2)) + band(add(h, 2, 20), pt(8, -2));
+            out += '<rect class="g-block" x="' + n1(h.x - 6) + '" y="' + n1(h.y - 3) + '" width="15" height="13" rx="2"/>';
+            out += arm("g-body", s, e, h) + along(e, h, 0.15, 0.7, 2, 3.4, 2.6);
+
+            /* Close-up: one finger hooked under the edge */
+            var t = 1 - q.bend, up = 3 * t, k = pt(112, -140 - up), p = pt(114, -84 - up), d = pt(139, -82 - up), tip = pt(153, -85 - up);
+            out += '<path class="g-block" d="M130 ' + n1(-150 - up) + "H190V" + n1(-44 - up) + "H130V" + n1(-62 - up) + "H172V" + n1(-94 - up) + 'H130Z"/>';
+            out += line("g-cord", pt(162, -44 - up), pt(162, -24 - up)) + band(pt(162, -24 - up), pt(162, 0));
+            out += part("g-body", [limb(pt(108, -184 - up), 17, k, 12), limb(k, 11, p, 8.5), limb(p, 8.5, d, 7.5), limb(d, 7.5, tip, 6.5)]);
+            out += muscle(limb(add(mix(k, p, 0.2), 4, 0), 3, add(mix(k, p, 0.85), 4, 0), 2.6));
+            out += line("g-guide", pt(88, 6), pt(88, -188));
+            return { svg: out, pins: [[p, -18, 16], [knee, 24, -2], [s, -24, 2]], track: [] };
+          }
+        },
         {
           name: "Pull-Ups (Banded)",
           works: "Lats and upper back",
@@ -1420,7 +1677,7 @@
           }
         },
         {
-          name: "DB Lateral Raises (8 lb)",
+          name: "DB Lateral Raises (10 lb)",
           works: "Side shoulders",
           view: "Seen from the front",
           box: [-106, -46, 212, 206],
@@ -1445,7 +1702,7 @@
           }
         },
         {
-          name: "DB Rear Delt Flyes (8 lb)",
+          name: "DB Rear Delt Flyes (10 lb)",
           works: "Rear shoulders and upper back",
           view: "Side view, then front view",
           box: [-32, -64, 274, 172],
@@ -1617,8 +1874,101 @@
             out += along(knee, ankle, 0.14, 0.58, 3, 4.2, 2.6);
             return { svg: out, pins: [[ball, 28, -14], [heel, -26, -6], [knee, 26, -8]], track: [heel] };
           }
+        },
+        {
+          name: "Tucked L-Sit",
+          works: "Abs, hip flexors and shoulders",
+          view: "Seen from the side, on the dip bar",
+          box: [-92, -106, 184, 216],
+          a: { sink: 0, leg: 90 }, b: { sink: 0, leg: 90 },
+          hold: "Hold 10–20 seconds and keep breathing",
+          cues: ["Push down hard with straight arms, shoulders away from your ears.", "Lift your knees until your thighs are level with the floor.", "Keep your chest up and your lower belly tight."],
+          stills: [["Avoid: sinking into shoulders", { sink: 15, leg: 90 }], ["Avoid: knees dropping", { sink: 0, leg: 48 }]],
+          draw: function(q) {
+            var h = pt(0, -3), s = pt(-3, -65 + q.sink), hip = add(s, -2, TORSO), knee = reach(hip, q.leg, THIGH), ankle = reach(knee, 4, SHIN), toe = add(ankle, 12, 6);
+            var e = joint(s, h, UA, FA, 1), body = sideBody(s, hip);
+            var out = floor(-88, 88, 106) + line("g-bar g-dim", pt(-48, -5), pt(56, -5));
+            out += arm("g-far", add(s, 3, -1), add(e, 3, -1), add(h, 3, -2));
+            out += leg("g-far", add(hip, 2, 0), add(knee, 4, -2), add(ankle, 4, -2), add(toe, 4, -2));
+            out += line("g-bar", pt(-46, 0), pt(-46, 104)) + line("g-bar", pt(46, 0), pt(46, 104));
+            out += body.svg + leg("g-body", hip, knee, ankle, toe);
+            out += muscle(limb(body.at(6, -20), 3.4, body.at(6, -42), 4.2));
+            out += line("g-bar", pt(-52, 0), pt(52, 0)) + arm("g-body", s, e, h);
+            return { svg: out, pins: [[e, -26, 4], [knee, 20, -16], [body.at(8, -12), 30, -14]], track: [] };
+          }
+        },
+        {
+          name: "Band Curls",
+          works: "Biceps",
+          view: "Seen from the side",
+          box: [-70, -196, 150, 206],
+          a: { up: 12, swing: 0, lean: 0 }, b: { up: 138, swing: 0, lean: 0 },
+          phases: [["Curl up", 1, 0, 1], ["Squeeze", 0.6, 1, 1], ["Lower slowly", 2.2, 1, 0], ["Arms straight", 0.3, 0, 0]],
+          cues: ["Stand on the band with both feet and hold an end in each hand.", "Pin your elbows to your sides. Only your forearms move.", "Squeeze at the top, then take 2–3 seconds to lower."],
+          stills: [["Start: arms straight", 0], ["Top: squeeze", 1], ["Avoid: swinging your body", { up: 95, swing: 38, lean: 14 }]],
+          draw: function(q) {
+            var ankle = pt(-4, -13), toe = pt(12, -4), hip = pt(-6 + q.lean * 0.6, -102), knee = joint(hip, ankle, THIGH, SHIN, -1);
+            var s = reach(hip, 180 + q.lean, TORSO), body = sideBody(s, hip), e = reach(s, 2 + q.swing, UA), h = reach(e, q.up, FA);
+            var out = floor(-64, 74, 0);
+            out += leg("g-far", add(hip, 3, 0), add(knee, 5, -1), add(ankle, 7, -1), add(toe, 7, -1));
+            out += leg("g-body", hip, knee, ankle, toe) + body.svg + band(h, pt(6, -2));
+            out += arm("g-body", s, e, h) + along(s, e, 0.25, 0.8, -2.5, 3.8, 3.2);
+            return { svg: out, pins: [[toe, 26, -14], [e, -30, 2], [h, 24, -4]], track: [h] };
+          }
+        },
+        {
+          name: "Hand Grippers",
+          works: "Forearms and grip",
+          view: "Close-up of one hand",
+          box: [-112, -84, 200, 168],
+          a: { shut: 0 }, b: { shut: 1 },
+          phases: [["Squeeze shut", 1, 0, 1], ["Hold it closed", 1.5, 1, 1], ["Open slowly", 1.8, 1, 0], ["Reset", 0.3, 0, 0]],
+          cues: ["Rest one handle against the base of your thumb and wrap four fingers around the other.", "Squeeze until it closes and hold for 1–2 seconds.", "Open slowly. Don't let it spring back."],
+          stills: [["Start: open", 0], ["Finish: closed", 1]],
+          draw: function(q) {
+            var top = pt(4, -56), l = pt(-16, 52), rr = pt(46 - 44 * q.shut, 52 + 2 * q.shut);
+            var out = part("g-body", [limb(pt(-104, 30), 16, pt(-52, 16), 13), limb(pt(-50, -8), 15, pt(-46, 26), 15), limb(pt(-44, -14), 8, pt(-20, -34), 6)]);
+            out += line("g-bar", top, l) + line("g-bar", top, rr) + disc("g-bar-end", top, 9);
+            [0.34, 0.52, 0.7, 0.88].forEach(function(f) {
+              var grip = mix(top, rr, f), base = pt(-36, -14 + (f - 0.34) * 74);
+              var mid = pt((base.x + grip.x) / 2 + 2, (base.y + grip.y) / 2 - 2);
+              out += part("g-body", [limb(base, 6.5, mid, 6), limb(mid, 6, add(grip, 3, 0), 5.5)]);
+            });
+            out += muscle(limb(pt(-98, 24), 5, pt(-62, 14), 4));
+            return { svg: out, pins: [[l, -26, 14], [mix(top, rr, 0.52), 26, -14], [top, 26, -10]], track: [] };
+          }
+        },
+        {
+          name: "Reverse Wrist Curls",
+          works: "Top of the forearm",
+          view: "Seen from the side, sitting down",
+          box: [-64, -148, 170, 158],
+          a: { wrist: -42 }, b: { wrist: 34 },
+          phases: [["Raise the back of your hand", 1, 0, 1], ["Pause", 0.6, 1, 1], ["Lower slowly", 2, 1, 0], ["Stretch", 0.4, 0, 0]],
+          cues: ["Sit down and rest your forearm on your thigh, palm facing the floor.", "Raise the back of your hand toward you. Only your wrist moves.", "Lower slowly. Start light, such as with a water bottle, and work up to the dumbbell."],
+          stills: [["Start: hand hangs", 0], ["Top: hand raised", 1]],
+          draw: function(q) {
+            var hip = pt(-14, -48), knee = pt(32, -50), ankle = pt(36, -13), toe = pt(50, -4), s = pt(6, -96), body = sideBody(s, hip);
+            var e = pt(14, -66), w = pt(46, -64), h = reach(w, 90 + q.wrist, 15);
+            var out = floor(-58, 100, 0) + '<path class="g-step" d="M-40 0V-37H8V0Z"/>';
+            out += leg("g-far", add(hip, 2, -1), add(knee, 5, -2), add(ankle, 6, -1), add(toe, 6, -1));
+            out += body.svg + leg("g-body", hip, knee, ankle, toe);
+            out += part("g-body", [limb(s, 7, e, 5), limb(e, 5.2, w, 3.8), limb(w, 4, h, 4.2)]) + along(e, w, 0.15, 0.7, -2, 3.2, 2.4) + dumbbell(h);
+            return { svg: out, pins: [[mix(e, w, 0.3), 4, -30], [w, 10, -28], [h, 24, 16]], track: [h] };
+          }
         }
       ];
+
+      /* The hold version uses the pull-up figure with a longer stop at the top */
+      (function() {
+        var at = guide.findIndex(function(g) { return g.name === "Pull-Ups (Banded)"; }), g = {};
+        for (var k in guide[at]) g[k] = guide[at][k];
+        g.name = "Pull-Ups, 3-Sec Top Hold (Banded)";
+        g.works = "Lats, upper back and holding a bent arm";
+        g.phases = [["Pull up", 1.1, 0, 1], ["Hold for 3 seconds", 3, 1, 1], ["Lower slowly", 2.2, 1, 0], ["Arms straight", 0.5, 0, 0]];
+        g.cues = [g.cues[0], "Pull until your chin is over the bar and hold for 3 full seconds, shoulders down.", "Lower until your arms are straight. End the set when you can't hold the top."];
+        guide.splice(at + 1, 0, g);
+      })();
 
       function guidePose(g, t) {
         var q = {};
@@ -1713,11 +2063,13 @@
         if (g.phaseEl.innerText !== now.label) g.phaseEl.innerText = now.label;
       }
 
-      function openGuide() {
+      function openGuide(name) {
         document.getElementById("guideModal").style.display = "block";
         document.body.style.overflow = "hidden";
         if (!guideReady) buildGuide();
         document.getElementById("closeGuideBtn").focus();
+        document.getElementById("guideModal").scrollTop = 0;
+        guide.forEach(function(g) { if (g.name === name) g.el.scrollIntoView(); });
         var last = 0;
         cancelAnimationFrame(guideFrame);
         guideFrame = requestAnimationFrame(function tick(ms) {
