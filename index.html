@@ -102,15 +102,12 @@
     .sets-grid.rounds { grid-template-columns: repeat(5, 1fr); }
     .round { height: 3.5rem; border: 0; border-radius: .35rem; background: var(--sheet); font-size: 1.25rem; font-weight: 800; }
     .round.filled { background: var(--day); color: var(--on-day); }
-    .block-start { margin-top: .7rem; }
+    .link-btn { background: none; border: 0; min-height: 2.75rem; margin-bottom: -.6rem; font-size: .9375rem; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
     .nudge { font-size: .9375rem; margin-top: .4rem; padding: .5rem .7rem; border-left: 4px solid var(--good); background: var(--sheet); }
     .nudge:empty { display: none; }
     .btn-climb { width: 100%; min-height: 2.9rem; margin-top: 1rem; background: none; border: 2px solid var(--ink); border-radius: .35rem; font-weight: 700; }
     .btn-climb[aria-pressed="true"] { background: var(--ink); color: var(--floor); }
     .climb-note { color: var(--ink-soft); font-size: .9375rem; margin-top: .4rem; }
-    .howto { margin-top: 1rem; }
-    .howto summary { cursor: pointer; font-weight: 700; padding: .6rem 0; }
-    .block-pic { display: block; width: 100%; max-height: 16rem; background: var(--sheet); border-radius: .35rem; padding: .5rem; }
 
     /* Progression */
     .form-group { margin-bottom: .85rem; }
@@ -199,11 +196,7 @@
     .g-guide.g-over { stroke: var(--sheet); stroke-width: 2; }
     .g-track { fill: none; stroke: var(--hit); stroke-width: 2; stroke-dasharray: 1 5; stroke-linecap: round; }
     .g-block { fill: #14a9a4; }
-    .g-hole { fill: #0b5f5c; }
-    .g-tip { fill: var(--fig); stroke: var(--sheet); stroke-width: 2; }
-    .g-up { fill: none; stroke: var(--sheet); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
     .g-cord { fill: none; stroke: #e8651a; stroke-width: 4; stroke-linecap: round; }
-    .g-name { fill: var(--ink); font-size: 12px; font-weight: 700; text-anchor: middle; }
     .g-step { fill: var(--line); }
     .g-gear { fill: var(--steel); }
     .g-lb { fill: #15181e; font-size: 9.5px; font-weight: 800; text-anchor: middle; }
@@ -343,7 +336,7 @@
 
       /* top: hit this on every set and the page suggests "next".
          grip: finger or grip work, taken off on climbing days and the day after.
-         part: "fingers" and "finisher" get their own section. was: same move at the old weight. */
+         part: "fingers" goes first in the circuit, "finisher" gets its own section. was: same move at the old weight. */
       var M = {
         block: { name: "Climbing Block", part: "fingers", grip: true, sets: 5 },
         chin: { name: "Chin-Ups (Banded)", target: "Aim for 5–8 reps", max: 30, top: 8, next: "use a thinner band. After that, no band, then a light backpack." },
@@ -378,10 +371,10 @@
           ]
         },
         Tue: { name: "Run 1", kind: "Couch to 5K", type: "c25k", moves: [] },
-        Wed: { name: "Fingers and push-ups", oldName: "Push-up focus", kind: "Workout 2", type: "workout", pairs: true, moves: [M.block, M.chin, M.push, M.rear, M.lsit] },
+        Wed: { name: "Push-up focus", kind: "Workout 2", type: "workout", pairs: true, moves: [M.block, M.chin, M.push, M.rear, M.lsit] },
         Thu: { name: "Rows and dips", kind: "Workout 3", type: "workout", pairs: true, moves: [M.row, M.dip, M.side, M.legs, M.grip, M.wrist] },
         Fri: { name: "Run 2", kind: "Couch to 5K", type: "c25k", moves: [] },
-        Sat: { name: "Fingers, push and pull", oldName: "Weekend push and pull", kind: "Workout 4", type: "workout", pairs: true, moves: [M.block, M.push, M.pull, M.rear, M.legsPad, M.curl] },
+        Sat: { name: "Weekend push and pull", kind: "Workout 4", type: "workout", pairs: true, moves: [M.block, M.push, M.pull, M.rear, M.legsPad, M.curl] },
         Sun: { name: "Run 3 and circuit", kind: "Couch to 5K and Workout 5", type: "c25k", pairs: true, moves: [M.dip, M.hold, M.side, M.plank, M.grip, M.wrist] }
       };
 
@@ -578,11 +571,6 @@
         return dateOf(day) < PLAN_START && oldMoves[day] ? oldMoves[day] : workoutData[day].moves;
       }
 
-      function dayName(day) {
-        var data = workoutData[day];
-        return dateOf(day) < PLAN_START && data.oldName ? data.oldName : data.name;
-      }
-
       /* "today" or "yesterday" when a climb means fingers should rest, otherwise "" */
       function climbRest(day) {
         if (getStorage(dayKey(day, "climbed"), "false") === "true") return "today";
@@ -697,7 +685,7 @@
         var data = workoutData[currentDay];
         var progress = getDayProgress(currentDay);
         document.body.className = "c-" + currentDay;
-        title.innerText = dayName(currentDay);
+        title.innerText = data.name;
         sub.innerText = data.kind + ", " + (progress.done === progress.total ? "all done" : progress.done + " of " + progress.total + " done");
       }
 
@@ -717,7 +705,7 @@
           btn.className = "plate c-" + day + (day === currentDay ? " active" : "") + (isToday ? " today-marker" : "");
           btn.dataset.day = day;
           btn.style.setProperty("--done", 100 * progress.done / progress.total);
-          btn.setAttribute("aria-label", date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + ", " + dayName(day) + ", " + progress.done + " of " + progress.total + " done" + (isToday ? ", today" : ""));
+          btn.setAttribute("aria-label", date.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) + ", " + workoutData[day].name + ", " + progress.done + " of " + progress.total + " done" + (isToday ? ", today" : ""));
           if (day === currentDay) btn.setAttribute("aria-current", "date");
           btn.innerHTML = "<span>" + day + "<b>" + date.getDate() + "</b></span>";
           btn.onclick = function() {
@@ -1238,52 +1226,17 @@
         return html + "</div></div>";
       }
 
-      /* Front view of the block, flipped so the cord hangs down, with a fingertip under each step */
-      function blockPicture() {
-        var tips = [["Index", 118, 74], ["Middle", 160, 88], ["Ring", 202, 74], ["Pinky", 244, 60]];
-        return '<svg class="block-pic" viewBox="0 0 320 190" role="img" aria-label="The block turned so the cord hangs down. Middle finger under the centre step, index and ring beside it, pinky on the outer step.">' +
-          '<path class="g-cord" d="M44 106V150L160 184L276 150V106"/>' +
-          '<rect class="g-block" x="28" y="14" width="264" height="100" rx="10"/>' +
-          '<path class="g-hole" d="M54 46H97V60H139V74H181V60H223V46H266V86L250 104H70L54 86Z"/>' +
-          tips.map(function(t) {
-            return '<rect class="g-tip" x="' + (t[1] - 15) + '" y="' + (t[2] - 13) + '" width="30" height="24" rx="11"/>' +
-              '<path class="g-up" d="M' + t[1] + " " + (t[2] + 6) + "v-11m-4.5 4.5l4.5-4.5l4.5 4.5" + '"/>' +
-              '<path class="g-lead" d="M' + t[1] + " " + (t[2] + 11) + "V" + 128 + '"/>' +
-              '<text class="g-name" x="' + t[1] + '" y="141">' + t[0] + "</text>";
-          }).join("") +
-        "</svg>";
-      }
-
-      function blockCard(move) {
-        var html = '<div class="card"><div class="card-title">Fingers first, about 5 minutes</div>' +
-          '<div class="exercise-block"><div class="exercise-header"><span>Climbing Block</span>' +
-          '<span class="target-hint">5 × 10 secs per hand, your edge</span></div>' +
-          '<p class="last-time">Pull at about 6–7 out of 10. It should never hurt.</p>' +
-          '<button type="button" class="btn-primary block-start" id="blockStartBtn">Start guided timer</button>' +
+      /* Same row as the other moves, with one tick box per round */
+      function blockRow(move) {
+        var html = '<div class="exercise-block"><div class="exercise-header"><span>' + move.name + "</span>" +
+          '<span class="target-hint">5 × 10 secs per hand</span></div>' +
           '<div class="sets-grid rounds">';
         for (var n = 1; n <= move.sets; n++) {
           var key = getKey(setSuffix(move, n)), on = getStorage(key, "0") !== "0";
           html += '<button type="button" class="round' + (on ? " filled" : "") + '" data-key="' + key + '" aria-pressed="' + on + '" aria-label="Round ' + n + ' done">' + (on ? "✓" : n) + "</button>";
         }
-        return html + "</div>" +
-          '<details class="howto"' + (howtoOpen ? " open" : "") + "><summary>How to use the block</summary>" +
-            blockPicture() +
-            '<ol class="guide-cues">' +
-              "<li><b>Warm up.</b> Do your jumping jacks, then 2 easy pulls per hand at about 3 out of 10.</li>" +
-              "<li><b>Set it up.</b> Leave the loose insert out. Turn the block so the cord hangs down. Thread a loop band through the cord and stand on both ends, feet flat on the band.</li>" +
-              "<li><b>Place your fingers.</b> Hook four fingertips under the steps: middle finger on the centre step, index and ring beside it, pinky on the outer step. The other outer step stays empty.</li>" +
-              "<li><b>Half crimp.</b> Bend your middle knuckles to about 90°. Keep your thumb off.</li>" +
-              "<li><b>Pull with your legs.</b> Start with soft knees and a straight arm. Stand up slowly over 2 seconds until the band is tight, then hold for 10 seconds.</li>" +
-              "<li><b>Let it down slowly,</b> then switch hands. Never jerk or bounce.</li>" +
-            "</ol>" +
-            '<p class="day-note"><b>Make it harder:</b> when all 5 rounds feel easy for two weeks, stand wider or use a thicker band. Save the insert for later, since it makes the edge smaller.</p>' +
-            '<p class="day-note"><b>On your power tower:</b> use the band under your feet as the main way. Don\'t tie the block to the tower\'s base, since pulling up on it could shift the tower. Later, if the seller confirms the cord is rated for it, you can loop it over the middle of the pull-up bar with the cord on top, and press down on the steps with both feet on the floor taking most of your weight.</p>' +
-            '<p class="day-note"><b>Stay safe:</b> stop if a finger hurts. Check the band and cord for nicks first, and keep your face out of line with the band. Don\'t hang your full bodyweight from it.</p>' +
-            '<button type="button" class="btn-outline" id="blockGuideBtn">Watch it in the form guide</button>' +
-          "</details></div></div>";
+        return html + '</div><button type="button" class="link-btn" id="blockStartBtn">Start timer</button></div>';
       }
-
-      var howtoOpen = getStorage("workout_howto", "open") === "open";
 
       function renderMainContent() {
         if (currentTab === "log") {
@@ -1353,15 +1306,15 @@
         }
         html += "</div>";
 
-        if (moves.some(function(m) { return m.part === "fingers"; })) html += blockCard(M.block);
-
+        var hasBlock = moves.some(function(m) { return m.part === "fingers"; });
         var circuit = moves.filter(function(m) { return !m.part; });
         var finisher = moves.filter(function(m) { return m.part === "finisher"; });
 
         if (circuit.length > 0) {
           html += '<div class="card"><div class="card-title">Circuit, 3 sets each</div>' +
             (data.note && dateOf(currentDay) <= data.noteUntil ? '<p class="day-note">' + data.note + "</p>" : "") +
-            (data.pairs && dateOf(currentDay) >= PLAN_START ? '<p class="day-note">To save time, alternate the first two moves, then the next two.</p>' : "") +
+            (data.pairs && dateOf(currentDay) >= PLAN_START ? '<p class="day-note">' + (hasBlock ? "Do the block first. Then, to" : "To") + " save time, alternate " + (hasBlock ? "the next two moves, then the two after that." : "the first two moves, then the next two.") + '</p>' : "") +
+            (hasBlock ? blockRow(M.block) : "") +
             circuit.map(moveBlock).join("") + "</div>";
         }
         if (finisher.length > 0) {
@@ -1417,8 +1370,6 @@
               renderDayNav();
             };
           });
-          container.querySelector(".howto").addEventListener("toggle", function() { howtoOpen = this.open; setStorage("workout_howto", this.open ? "open" : "closed"); });
-          document.getElementById("blockGuideBtn").onclick = function() { openGuide("Climbing Block"); };
         }
       }
 
